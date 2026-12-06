@@ -5,7 +5,9 @@
 #include <chrono>
 #include <csignal>
 #include <cstdlib>
+#include <fstream>
 #include <iostream>
+#include <sstream>
 #include <string>
 #include <thread>
 
@@ -18,7 +20,9 @@ namespace {
 
 std::atomic<bool> g_stop{false};
 
-void handle_signal(int /*signal*/) { g_stop.store(true); }
+void handle_signal(int /*signal*/) {
+    g_stop.store(true);
+}
 
 std::string env_or(const char* name, const std::string& fallback) {
     const char* value = std::getenv(name);
@@ -46,6 +50,40 @@ public:
 private:
     thermolog::backend::MqttClient& client_;
 };
+
+// Publishes fault transitions (JSON, QoS 1, not retained) for dashboards and
+// alerting. The database remains the record of truth.
+class MqttFaultPublisher final : public thermolog::backend::IFaultPublisher {
+public:
+    explicit MqttFaultPublisher(thermolog::backend::MqttClient& client) : client_(client) {}
+    void publish_fault(const thermolog::backend::FaultEvent& event) override {
+        const std::string payload = thermolog::backend::fault_event_json(event);
+        client_.publish(thermolog::make_topic(event.device_id, thermolog::TopicKind::Faults),
+                        reinterpret_cast<const std::uint8_t*>(payload.data()), payload.size(), 1,
+                        false);
+    }
+
+private:
+    thermolog::backend::MqttClient& client_;
+};
+
+bool load_fault_config(const std::string& path, thermolog::FaultDetectionConfig& config,
+                       std::string& error) {
+    std::ifstream in(path);
+    if (!in) {
+        error = "cannot open " + path;
+        return false;
+    }
+    std::stringstream text;
+    text << in.rdbuf();
+    thermolog::JsonParseError parse_error;
+    const thermolog::JsonValue doc = thermolog::parse_json(text.str(), parse_error);
+    if (parse_error.failed) {
+        error = parse_error.message;
+        return false;
+    }
+    return config.load_json(doc, error);
+}
 
 }  // namespace
 
@@ -82,10 +120,19 @@ int main(int argc, char** argv) {
             config.gather_window = std::chrono::milliseconds(std::stoi(value()));
         } else if (arg == "--max-batches-per-tx") {
             config.max_messages_per_transaction = static_cast<std::size_t>(std::stoul(value()));
+        } else if (arg == "--fault-config") {
+            std::string error;
+            const std::string path = value();
+            if (!load_fault_config(path, config.faults.detection, error)) {
+                log_error("fault_config_invalid", {{"path", path}, {"error", error}});
+                return 2;
+            }
+        } else if (arg == "--no-fault-detection") {
+            config.fault_detection = false;
         } else if (arg == "--log-level") {
             const std::string level = value();
-            set_log_level(level == "debug" ? LogLevel::Debug
-                          : level == "warn" ? LogLevel::Warn
+            set_log_level(level == "debug"   ? LogLevel::Debug
+                          : level == "warn"  ? LogLevel::Warn
                           : level == "error" ? LogLevel::Error
                                              : LogLevel::Info);
         } else {
@@ -100,6 +147,8 @@ int main(int argc, char** argv) {
     MqttClient client(mqtt);
     MqttAckPublisher acks(client);
     IngestionPipeline pipeline(config, acks);
+    MqttFaultPublisher faults(client);
+    pipeline.set_fault_publisher(&faults);
     try {
         pipeline.start();
     } catch (const std::exception& e) {
@@ -107,16 +156,17 @@ int main(int argc, char** argv) {
         return 1;
     }
 
-    client.set_message_handler([&](const std::string& topic, const std::uint8_t* data,
-                                   std::size_t length) {
-        std::string device_id;
-        TopicKind kind = TopicKind::Samples;
-        if (!parse_topic(topic, device_id, kind) || kind != TopicKind::Samples) {
-            return true;  // Not ours to persist; drop.
-        }
-        // Returning false asks Paho to redeliver when the queue is full.
-        return pipeline.submit(std::move(device_id), std::vector<std::uint8_t>(data, data + length));
-    });
+    client.set_message_handler(
+        [&](const std::string& topic, const std::uint8_t* data, std::size_t length) {
+            std::string device_id;
+            TopicKind kind = TopicKind::Samples;
+            if (!parse_topic(topic, device_id, kind) || kind != TopicKind::Samples) {
+                return true;  // Not ours to persist; drop.
+            }
+            // Returning false asks Paho to redeliver when the queue is full.
+            return pipeline.submit(std::move(device_id),
+                                   std::vector<std::uint8_t>(data, data + length));
+        });
     client.add_subscription(wildcard_topic(TopicKind::Samples), 1);
     client.start();
     log_info("ingest_started", {{"db", config.database_path}, {"broker", mqtt.server_uri}});
@@ -142,15 +192,18 @@ int main(int argc, char** argv) {
                       {"ack_failures", m.ack_publish_failures.load()},
                       {"last_tx_us", m.last_transaction_us.load()},
                       {"max_tx_us", m.max_transaction_us.load()},
+                      {"frames_evaluated", m.frames_evaluated.load()},
+                      {"faults_detected", m.faults_detected.load()},
+                      {"faults_resolved", m.faults_resolved.load()},
+                      {"fault_eval_failures", m.fault_evaluation_failures.load()},
                       {"mqtt_connected", client.connected()}});
         }
     }
     log_info("ingest_stopping");
     // Stop intake first, then drain and commit what was received; acks for
     // the final transaction go out before the MQTT session closes.
-    client.set_message_handler([](const std::string&, const std::uint8_t*, std::size_t) {
-        return false;
-    });
+    client.set_message_handler(
+        [](const std::string&, const std::uint8_t*, std::size_t) { return false; });
     pipeline.stop();
     client.stop();
     log_info("ingest_stopped");
