@@ -1,0 +1,82 @@
+# Local ThermoLog stack: broker, ingestion service and two simulated devices.
+#
+#   docker compose up --build -d
+#   docker compose logs -f ingest
+#   docker compose stop mosquitto     # devices keep acquiring and spool
+#   docker compose start mosquitto    # backlog replays, no loss, no duplicates
+#
+# The devices are simulations (every frame is flagged simulated); Docker does
+# not reproduce ESP32 peripherals. Build and flash the firmware with ESP-IDF.
+
+name: thermolog
+
+x-thermolog-image: &thermolog-image
+  build:
+    context: .
+    dockerfile: docker/runtime.Dockerfile
+  image: thermolog:local
+
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2.0
+    restart: unless-stopped
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./infrastructure/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - mosquitto-data:/mosquitto/data
+
+  ingest:
+    <<: *thermolog-image
+    restart: unless-stopped
+    depends_on:
+      - mosquitto
+    environment:
+      THERMOLOG_BROKER: tcp://mosquitto:1883
+      THERMOLOG_DB: /data/thermolog.db
+    command: ["thermolog-ingest", "--fault-config", "/etc/thermolog/fault_detection.example.json"]
+    volumes:
+      - db-data:/data
+    stop_grace_period: 20s
+
+  device-1:
+    <<: *thermolog-image
+    restart: unless-stopped
+    depends_on:
+      - mosquitto
+    environment:
+      THERMOLOG_BROKER: tcp://mosquitto:1883
+      THERMOLOG_DEVICE_ID: sim-001
+    command:
+      - thermolog-virtual-device
+      - --scene
+      - /etc/thermolog/simulator.example.json
+      - --faults
+      - /etc/thermolog/faults.example.json
+      - --spool
+      - /data/spool
+    volumes:
+      - spool-1:/data
+
+  device-2:
+    <<: *thermolog-image
+    restart: unless-stopped
+    depends_on:
+      - mosquitto
+    environment:
+      THERMOLOG_BROKER: tcp://mosquitto:1883
+      THERMOLOG_DEVICE_ID: sim-002
+    command:
+      - thermolog-virtual-device
+      - --scene
+      - /etc/thermolog/simulator.example.json
+      - --spool
+      - /data/spool
+    volumes:
+      - spool-2:/data
+
+volumes:
+  mosquitto-data:
+  db-data:
+  spool-1:
+  spool-2:
