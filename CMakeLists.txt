@@ -28,6 +28,10 @@ endif()
 
 add_subdirectory(shared)
 
+if(THERMOLOG_BUILD_BACKEND)
+    add_subdirectory(backend)
+endif()
+
 if(THERMOLOG_BUILD_TESTS)
     add_subdirectory(tests)
 endif()

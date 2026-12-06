@@ -60,3 +60,10 @@ thermolog_add_test(uplink_tests
         unit/uplink/connection_manager_test.cpp
         unit/uplink/replay_manager_test.cpp
     LIBS thermolog::shared)
+
+if(THERMOLOG_BUILD_BACKEND)
+    thermolog_add_test(backend_tests
+        SOURCES
+            unit/backend/sqlite_repository_test.cpp
+        LIBS thermolog::backend_core)
+endif()
