@@ -44,21 +44,32 @@ std::uint64_t random_seed() {
 
 MqttClient::MqttClient(MqttOptions options)
     : options_(std::move(options)), manager_(options_.reconnect, random_seed()) {
+    create_handle();
+}
+
+MqttClient::~MqttClient() {
+    stop();
+    destroy_handle();
+}
+
+void MqttClient::create_handle() {
     MQTTAsync handle = nullptr;
     const int rc = MQTTAsync_create(&handle, options_.server_uri.c_str(), options_.client_id.c_str(),
                                     MQTTCLIENT_PERSISTENCE_NONE, nullptr);
     if (rc != MQTTASYNC_SUCCESS) {
         throw std::runtime_error("MQTTAsync_create failed: " + std::to_string(rc));
     }
-    client_ = handle;
     MQTTAsync_setCallbacks(handle, this, on_connection_lost_cb, on_message_cb, nullptr);
     MQTTAsync_setConnected(handle, this, on_connected_cb);
+    client_ = handle;
 }
 
-MqttClient::~MqttClient() {
-    stop();
-    auto handle = static_cast<MQTTAsync>(client_);
-    MQTTAsync_destroy(&handle);
+void MqttClient::destroy_handle() {
+    if (client_ != nullptr) {
+        auto handle = static_cast<MQTTAsync>(client_);
+        MQTTAsync_destroy(&handle);
+        client_ = nullptr;
+    }
 }
 
 void MqttClient::set_message_handler(MessageHandler handler) {
@@ -101,8 +112,9 @@ void MqttClient::stop() {
     if (maintenance_.joinable()) {
         maintenance_.join();
     }
+    std::shared_lock<std::shared_mutex> handle_lock(handle_mutex_);
     auto handle = static_cast<MQTTAsync>(client_);
-    if (MQTTAsync_isConnected(handle)) {
+    if (handle != nullptr && MQTTAsync_isConnected(handle)) {
         MQTTAsync_disconnectOptions opts = MQTTAsync_disconnectOptions_initializer;
         opts.timeout = 2000;
         MQTTAsync_disconnect(handle, &opts);
@@ -119,6 +131,19 @@ void MqttClient::maintenance_loop() {
         const auto action = manager_.poll(steady_now_us());
         if (action == ConnectionManager::Action::StartConnect) {
             lock.unlock();
+            if (handle_stale_.exchange(false)) {
+                // Only this thread swaps the handle, and only while disconnected,
+                // so no connect or subscribe can be using it.
+                std::unique_lock<std::shared_mutex> handle_lock(handle_mutex_);
+                destroy_handle();
+                try {
+                    create_handle();
+                } catch (const std::exception& e) {
+                    // client_ stays null: the connect below fails and is retried.
+                    handle_stale_.store(true);
+                    log_error("mqtt_handle_create_failed", {{"error", e.what()}});
+                }
+            }
             begin_connect();
             lock.lock();
         }
@@ -153,7 +178,9 @@ void MqttClient::begin_connect() {
         ssl.enableServerCertAuth = 1;
         opts.ssl = &ssl;
     }
+    std::shared_lock<std::shared_mutex> handle_lock(handle_mutex_);
     const int rc = MQTTAsync_connect(static_cast<MQTTAsync>(client_), &opts);
+    handle_lock.unlock();
     if (rc != MQTTASYNC_SUCCESS) {
         on_connect_failure(("MQTTAsync_connect returned " + std::to_string(rc)).c_str());
     }
@@ -169,10 +196,13 @@ void MqttClient::on_connect_success() {
         handler = connection_handler_;
     }
     connected_.store(true);
-    auto handle = static_cast<MQTTAsync>(client_);
-    for (const auto& [topic, qos] : subscriptions) {
-        MQTTAsync_responseOptions opts = MQTTAsync_responseOptions_initializer;
-        MQTTAsync_subscribe(handle, topic.c_str(), qos, &opts);
+    {
+        std::shared_lock<std::shared_mutex> handle_lock(handle_mutex_);
+        auto handle = static_cast<MQTTAsync>(client_);
+        for (const auto& [topic, qos] : subscriptions) {
+            MQTTAsync_responseOptions opts = MQTTAsync_responseOptions_initializer;
+            MQTTAsync_subscribe(handle, topic.c_str(), qos, &opts);
+        }
     }
     if (options_.birth) {
         publish(options_.birth->topic,
@@ -195,6 +225,7 @@ void MqttClient::on_connect_failure(const char* message) {
 
 void MqttClient::on_connection_lost(const char* cause) {
     connected_.store(false);
+    handle_stale_.store(true);
     ConnectionHandler handler;
     {
         std::lock_guard<std::mutex> lock(mutex_);
@@ -240,6 +271,12 @@ bool MqttClient::publish(const std::string& topic, const std::uint8_t* data, std
     message.qos = qos;
     message.retained = retained ? 1 : 0;
     MQTTAsync_responseOptions opts = MQTTAsync_responseOptions_initializer;
+    // try_lock: a publish from a Paho callback must never wait on a handle
+    // swap, which may itself wait for that callback thread to finish.
+    std::shared_lock<std::shared_mutex> handle_lock(handle_mutex_, std::try_to_lock);
+    if (!handle_lock.owns_lock() || client_ == nullptr) {
+        return false;
+    }
     return MQTTAsync_sendMessage(static_cast<MQTTAsync>(client_), topic.c_str(), &message, &opts) ==
            MQTTASYNC_SUCCESS;
 }
