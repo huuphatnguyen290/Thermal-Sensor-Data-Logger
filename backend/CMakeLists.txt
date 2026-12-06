@@ -22,6 +22,7 @@ target_link_libraries(thermolog_backend_core
 # Read-only monitoring API (HTTP/1.1 over POSIX sockets, no extra dependencies).
 add_library(thermolog_api STATIC
     src/api/http.cpp
+    src/api/http_server.cpp
 )
 add_library(thermolog::api ALIAS thermolog_api)
 target_include_directories(thermolog_api PUBLIC

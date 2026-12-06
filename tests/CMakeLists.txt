@@ -76,6 +76,7 @@ if(THERMOLOG_BUILD_BACKEND)
 
     thermolog_add_test(api_tests
         SOURCES
+            unit/api/http_server_test.cpp
             unit/api/http_test.cpp
         LIBS thermolog::api)
 endif()
