@@ -1,6 +1,8 @@
-# Local ThermoLog stack: broker, ingestion service and two simulated devices.
+# Local ThermoLog stack: broker, ingestion service, monitoring API and two
+# simulated devices.
 #
 #   docker compose up --build -d
+#   curl -s localhost:8080/api/devices
 #   docker compose logs -f ingest
 #   docker compose stop mosquitto     # devices keep acquiring and spool
 #   docker compose start mosquitto    # backlog replays, no loss, no duplicates
@@ -38,6 +40,41 @@ services:
     volumes:
       - db-data:/data
     stop_grace_period: 20s
+
+  # Read-only HTTP API. It shares the database volume because SQLite readers
+  # need the WAL index next to the database, but it never writes. Published on
+  # the loopback interface only: the API has no authentication.
+  api:
+    <<: *thermolog-image
+    restart: unless-stopped
+    depends_on:
+      - ingest
+    environment:
+      THERMOLOG_DB: /data/thermolog.db
+    command:
+      - thermolog-api
+      - --bind
+      - 0.0.0.0
+      - --port
+      - "8080"
+      - --benchmarks-dir
+      - /usr/share/thermolog/benchmarks
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - db-data:/data
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/8080 &&
+          printf 'GET /ready HTTP/1.0\r\n\r\n' >&3 &&
+          head -n1 <&3 | grep -q " 200 "
+      interval: 10s
+      timeout: 3s
+      retries: 3
 
   device-1:
     <<: *thermolog-image

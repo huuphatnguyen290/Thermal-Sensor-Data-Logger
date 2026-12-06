@@ -36,6 +36,8 @@ RUN apt-get update \
 
 COPY --from=build /opt/thermolog/bin/ /usr/local/bin/
 COPY configs /etc/thermolog
+# Recorded benchmark results, served read-only by thermolog-api.
+COPY benchmarks/results /usr/share/thermolog/benchmarks
 
 USER thermolog
 WORKDIR /data
