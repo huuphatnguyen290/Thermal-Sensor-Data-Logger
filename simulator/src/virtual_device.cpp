@@ -35,7 +35,8 @@ VirtualDevice::VirtualDevice(VirtualDeviceConfig config, ISensorDriver& driver,
       assembler_(driver_, calibration, validator_, time_mapper),
       scheduler_(config_.start_us, config_.period_us, config_.late_tolerance_us),
       journal_(config_.journal),
-      replay_(journal_, config_.device_id, config_.replay) {}
+      replay_(journal_, config_.device_id, config_.replay) {
+}
 
 bool VirtualDevice::open(std::string& error) {
     if (!driver_.initialize()) {

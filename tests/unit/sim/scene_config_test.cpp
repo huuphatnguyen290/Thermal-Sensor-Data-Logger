@@ -1,9 +1,9 @@
-#include <gtest/gtest.h>
+#include "thermolog/sim/scene_config.hpp"
 
 #include <fstream>
 #include <sstream>
 
-#include "thermolog/sim/scene_config.hpp"
+#include <gtest/gtest.h>
 
 namespace thermolog::sim {
 namespace {
@@ -27,7 +27,9 @@ TEST(SceneConfig, LoadsAllSections) {
         "heatSources": [{"x": 1, "y": 2, "radius": 0.5, "peakCelsius": 7,
                          "startSeconds": 0, "durationSeconds": -1, "timeConstantSeconds": 5}],
         "positions": [{"channelId": 15, "x": 10, "y": 20}]
-    })"), config, error)) << error;
+    })"),
+                                  config, error))
+        << error;
     EXPECT_EQ(config.seed, 9U);
     EXPECT_DOUBLE_EQ(config.ambient_celsius, 30.0);
     EXPECT_DOUBLE_EQ(config.gradient_x_celsius, 0.5);

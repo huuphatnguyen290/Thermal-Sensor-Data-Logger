@@ -2,15 +2,16 @@
 // all in one process. Exercises the same shared acquisition, journal and
 // replay code as the firmware against the real backend persistence layer.
 
-#include <gtest/gtest.h>
-
 #include <memory>
 
-#include "support/temp_dir.hpp"
+#include <gtest/gtest.h>
+
 #include "thermolog/backend/sqlite_repository.hpp"
 #include "thermolog/protocol/batch_codec.hpp"
 #include "thermolog/sim/simulated_driver.hpp"
 #include "thermolog/sim/virtual_device.hpp"
+
+#include "support/temp_dir.hpp"
 
 namespace thermolog::sim {
 namespace {
@@ -23,7 +24,8 @@ constexpr std::int64_t kPeriod = 100'000;
 // acknowledges it unless acknowledgments are being "lost".
 class LoopbackTransport final : public ISampleTransport {
 public:
-    LoopbackTransport(SqliteRepository& repo, VirtualDevice& device) : repo_(repo), device_(device) {}
+    LoopbackTransport(SqliteRepository& repo, VirtualDevice& device)
+        : repo_(repo), device_(device) {}
 
     bool publish_samples(const std::uint8_t* payload, std::size_t length) override {
         if (!online) {

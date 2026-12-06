@@ -1,7 +1,8 @@
+#include "thermolog/sim/simulated_driver.hpp"
+
 #include <gtest/gtest.h>
 
 #include "thermolog/acquisition/frame_assembler.hpp"
-#include "thermolog/sim/simulated_driver.hpp"
 
 namespace thermolog::sim {
 namespace {

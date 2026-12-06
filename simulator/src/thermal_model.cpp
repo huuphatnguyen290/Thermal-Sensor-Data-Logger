@@ -44,7 +44,8 @@ std::array<SensorPosition, kChannelCount> ThermalModelConfig::default_grid_posit
     return positions;
 }
 
-ThermalModel::ThermalModel(ThermalModelConfig config) : config_(std::move(config)) {}
+ThermalModel::ThermalModel(ThermalModelConfig config) : config_(std::move(config)) {
+}
 
 double ThermalModel::common_mode(double t_s) const {
     double value = config_.ambient_celsius;

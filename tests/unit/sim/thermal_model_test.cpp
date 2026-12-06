@@ -1,9 +1,10 @@
-#include <gtest/gtest.h>
+#include "thermolog/sim/thermal_model.hpp"
 
 #include <cmath>
 
+#include <gtest/gtest.h>
+
 #include "thermolog/sim/random.hpp"
-#include "thermolog/sim/thermal_model.hpp"
 
 namespace thermolog::sim {
 namespace {
