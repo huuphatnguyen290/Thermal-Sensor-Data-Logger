@@ -5,6 +5,7 @@
 add_library(thermolog_sim STATIC
     src/simulated_driver.cpp
     src/thermal_model.cpp
+    src/virtual_device.cpp
 )
 add_library(thermolog::sim ALIAS thermolog_sim)
 target_include_directories(thermolog_sim PUBLIC

@@ -74,3 +74,10 @@ thermolog_add_test(sim_tests
         unit/sim/simulated_driver_test.cpp
         unit/sim/thermal_model_test.cpp
     LIBS thermolog::sim)
+
+if(THERMOLOG_BUILD_BACKEND)
+    thermolog_add_test(sim_pipeline_tests
+        SOURCES
+            unit/sim/virtual_device_pipeline_test.cpp
+        LIBS thermolog::sim thermolog::backend_core)
+endif()
