@@ -1,5 +1,8 @@
 #include <gtest/gtest.h>
 
+#include <fstream>
+#include <sstream>
+
 #include "thermolog/sensor/calibration.hpp"
 
 namespace thermolog {
@@ -86,6 +89,18 @@ TEST(Calibration, RejectsInvalidEntriesAtomically) {
     EXPECT_FALSE(table.load_json(
         parse(R"({"channels":[{"channelId":0,"offsetCelsius":1.0},{"channelId":99}]})"), error));
     EXPECT_DOUBLE_EQ(table.channel(0).offset_celsius, 0.0);
+}
+
+TEST(Calibration, ExampleConfigurationLoads) {
+    std::ifstream in(THERMOLOG_SOURCE_DIR "/configs/calibration.example.json");
+    ASSERT_TRUE(in.good());
+    std::stringstream text;
+    text << in.rdbuf();
+    CalibrationTable table;
+    std::string error;
+    ASSERT_TRUE(table.load_json(parse(text.str()), error)) << error;
+    EXPECT_EQ(table.channel(3).status, CalibrationStatus::Calibrated);
+    EXPECT_FALSE(table.channel(15).enabled);
 }
 
 }  // namespace
