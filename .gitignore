@@ -1,0 +1,39 @@
+# Build trees
+/build/
+/out/
+firmware/build/
+firmware/managed_components/
+firmware/sdkconfig
+firmware/sdkconfig.old
+firmware/dependencies.lock.tmp
+
+# Runtime data
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+/data/
+/spool/
+benchmarks/results/raw/
+
+# Editors and OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Dashboard
+dashboard/node_modules/
+dashboard/dist/
+
+# Secrets
+*.pem
+*.key
+.env
+firmware/main/secrets.h
