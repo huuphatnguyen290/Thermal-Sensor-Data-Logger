@@ -1,0 +1,22 @@
+{
+  "benchmark": "ingestion_sqlite",
+  "kind": "host_measurement",
+  "note": "In-process ingestion pipeline (decode, SQLite transaction, ack) on the benchmark host; no MQTT. Synthetic simulated frames.",
+  "generatedAtUtc": "2026-12-06T07:08:02Z",
+  "gitCommit": "185d100",
+  "compiler": "13.3.0",
+  "buildType": "release",
+  "databaseDirectory": "/tmp/thermolog-ingest-bench",
+  "workload": {"devices": 4, "framesPerDevice": 18000, "framesPerBatch": 50, "channelsPerFrame": 16, "latencySamples": 200},
+  "results": [
+    {"maxMessagesPerTransaction": 1, "synchronous": "FULL", "framesCommitted": 72000, "seconds": 2.371, "framesPerSecond": 30368, "measurementsPerSecond": 485885, "transactions": 1440, "meanBatchesPerTransaction": 1.00, "maxTransactionMs": 22.354, "queueHighWater": 1437, "singleBatchAckMs": {"p50": 2.202, "p95": 2.715, "p99": 3.376, "max": 6.114}, "status": "pass"},
+    {"maxMessagesPerTransaction": 4, "synchronous": "FULL", "framesCommitted": 72000, "seconds": 2.012, "framesPerSecond": 35778, "measurementsPerSecond": 572449, "transactions": 360, "meanBatchesPerTransaction": 4.00, "maxTransactionMs": 38.517, "queueHighWater": 1432, "singleBatchAckMs": {"p50": 3.228, "p95": 6.009, "p99": 9.568, "max": 38.361}, "status": "pass"},
+    {"maxMessagesPerTransaction": 16, "synchronous": "FULL", "framesCommitted": 72000, "seconds": 1.864, "framesPerSecond": 38624, "measurementsPerSecond": 617979, "transactions": 90, "meanBatchesPerTransaction": 16.00, "maxTransactionMs": 132.906, "queueHighWater": 1424, "singleBatchAckMs": {"p50": 3.279, "p95": 5.737, "p99": 6.072, "max": 11.314}, "status": "pass"},
+    {"maxMessagesPerTransaction": 64, "synchronous": "FULL", "framesCommitted": 72000, "seconds": 1.662, "framesPerSecond": 43327, "measurementsPerSecond": 693237, "transactions": 23, "meanBatchesPerTransaction": 62.61, "maxTransactionMs": 349.357, "queueHighWater": 1376, "singleBatchAckMs": {"p50": 3.109, "p95": 4.562, "p99": 8.460, "max": 9.714}, "status": "pass"},
+    {"maxMessagesPerTransaction": 1, "synchronous": "NORMAL", "framesCommitted": 72000, "seconds": 1.712, "framesPerSecond": 42064, "measurementsPerSecond": 673031, "transactions": 1440, "meanBatchesPerTransaction": 1.00, "maxTransactionMs": 95.669, "queueHighWater": 1433, "singleBatchAckMs": {"p50": 0.821, "p95": 1.023, "p99": 1.199, "max": 3.048}, "status": "pass"},
+    {"maxMessagesPerTransaction": 4, "synchronous": "NORMAL", "framesCommitted": 72000, "seconds": 1.592, "framesPerSecond": 45216, "measurementsPerSecond": 723449, "transactions": 360, "meanBatchesPerTransaction": 4.00, "maxTransactionMs": 99.416, "queueHighWater": 1432, "singleBatchAckMs": {"p50": 0.902, "p95": 1.144, "p99": 1.294, "max": 2.222}, "status": "pass"},
+    {"maxMessagesPerTransaction": 16, "synchronous": "NORMAL", "framesCommitted": 72000, "seconds": 1.291, "framesPerSecond": 55750, "measurementsPerSecond": 891992, "transactions": 90, "meanBatchesPerTransaction": 16.00, "maxTransactionMs": 120.464, "queueHighWater": 1424, "singleBatchAckMs": {"p50": 0.912, "p95": 1.099, "p99": 1.128, "max": 2.042}, "status": "pass"},
+    {"maxMessagesPerTransaction": 64, "synchronous": "NORMAL", "framesCommitted": 72000, "seconds": 1.333, "framesPerSecond": 54018, "measurementsPerSecond": 864280, "transactions": 23, "meanBatchesPerTransaction": 62.61, "maxTransactionMs": 175.135, "queueHighWater": 1376, "singleBatchAckMs": {"p50": 0.961, "p95": 1.499, "p99": 1.640, "max": 2.305}, "status": "pass"}
+  ],
+  "status": "pass"
+}

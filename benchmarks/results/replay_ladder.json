@@ -1,0 +1,151 @@
+{
+  "benchmark": "replay_ladder_accelerated",
+  "kind": "accelerated_simulation",
+  "note": "Network outages of 30 s, 1, 5, 15, 30 and 60 minutes (device time) at 60x, each followed by 30 minutes of recovery. One simulated device.",
+  "generatedAtUtc": "2026-12-06T07:20:12Z",
+  "gitCommit": "a4aae9f",
+  "scale": 1.0,
+  "parameters": {
+    "speed": 60.0,
+    "deviceSeconds": 19290.0,
+    "framesPerBatch": 50,
+    "batchesPerSecondLimit": 50,
+    "healthIntervalWallSeconds": 0.25,
+    "generationFramesPerWallSecond": 600.0,
+    "steadyStateBacklogThresholdFrames": 106
+  },
+  "deviceExitCode": 0,
+  "wallSeconds": 323.8,
+  "processStarts": {
+    "broker": 1,
+    "ingest": 1
+  },
+  "unexpectedProcessExits": [],
+  "ingestErrorLogLines": 0,
+  "outages": [
+    {
+      "label": "network 30 s",
+      "kind": "network",
+      "plannedStartDeviceSeconds": 1800.0,
+      "durationDeviceSeconds": 30.0,
+      "durationWallSeconds": 0.5,
+      "peakBacklogFrames": 1220,
+      "reconnectedWithinWallSeconds": 1.26,
+      "clearedWithinWallSeconds": 2.01,
+      "clearanceResolutionWallSeconds": 0.25,
+      "estimatedReplayFramesPerSecond": 1206,
+      "disconnectedSamples": 1
+    },
+    {
+      "label": "network 1 min",
+      "kind": "network",
+      "plannedStartDeviceSeconds": 3630.0,
+      "durationDeviceSeconds": 60.0,
+      "durationWallSeconds": 1.0,
+      "peakBacklogFrames": 1236,
+      "reconnectedWithinWallSeconds": 1.26,
+      "clearedWithinWallSeconds": 2.01,
+      "clearanceResolutionWallSeconds": 0.25,
+      "estimatedReplayFramesPerSecond": 1214,
+      "disconnectedSamples": 1
+    },
+    {
+      "label": "network 5 min",
+      "kind": "network",
+      "plannedStartDeviceSeconds": 5490.0,
+      "durationDeviceSeconds": 300.0,
+      "durationWallSeconds": 5.0,
+      "peakBacklogFrames": 3646,
+      "reconnectedWithinWallSeconds": 1.26,
+      "clearedWithinWallSeconds": 3.78,
+      "clearanceResolutionWallSeconds": 0.25,
+      "estimatedReplayFramesPerSecond": 1565,
+      "disconnectedSamples": 16
+    },
+    {
+      "label": "network 15 min",
+      "kind": "network",
+      "plannedStartDeviceSeconds": 7590.0,
+      "durationDeviceSeconds": 900.0,
+      "durationWallSeconds": 15.0,
+      "peakBacklogFrames": 9534,
+      "reconnectedWithinWallSeconds": 1.26,
+      "clearedWithinWallSeconds": 7.81,
+      "clearanceResolutionWallSeconds": 0.25,
+      "estimatedReplayFramesPerSecond": 1820,
+      "disconnectedSamples": 52
+    },
+    {
+      "label": "network 30 min",
+      "kind": "network",
+      "plannedStartDeviceSeconds": 10290.0,
+      "durationDeviceSeconds": 1800.0,
+      "durationWallSeconds": 30.0,
+      "peakBacklogFrames": 18588,
+      "reconnectedWithinWallSeconds": 1.26,
+      "clearedWithinWallSeconds": 13.85,
+      "clearanceResolutionWallSeconds": 0.25,
+      "estimatedReplayFramesPerSecond": 1942,
+      "disconnectedSamples": 112
+    },
+    {
+      "label": "network 60 min",
+      "kind": "network",
+      "plannedStartDeviceSeconds": 13890.0,
+      "durationDeviceSeconds": 3600.0,
+      "durationWallSeconds": 60.0,
+      "peakBacklogFrames": 36582,
+      "reconnectedWithinWallSeconds": 1.26,
+      "clearedWithinWallSeconds": 26.68,
+      "clearanceResolutionWallSeconds": 0.25,
+      "estimatedReplayFramesPerSecond": 1971,
+      "disconnectedSamples": 231
+    }
+  ],
+  "device": {
+    "acquisition": {
+      "slots": 192900,
+      "skipped": 0,
+      "late": 0,
+      "lastSequence": 192899,
+      "queueOverflows": 0,
+      "queueHighWater": 10
+    },
+    "storage": {
+      "capacityBytes": 268435456,
+      "usedBytes": 987064,
+      "segments": 1,
+      "framesJournaled": 192900,
+      "framesRejected": 0,
+      "pendingSequences": 0,
+      "ioErrors": 0
+    },
+    "uplink": {
+      "connected": true,
+      "connectAttempts": 7,
+      "disconnects": 0,
+      "batchesPublished": 8362,
+      "framesPublished": 192900,
+      "republishedRecords": 0,
+      "ackTimeouts": 0,
+      "lastAckLatencyUs": 95709,
+      "maxAckLatencyUs": 189065
+    }
+  },
+  "reconciliation": {
+    "framesAcquiredByDevice": 192900,
+    "framesStored": 192900,
+    "minSequence": 0,
+    "maxSequence": 192899,
+    "gapRecords": [],
+    "gapFrames": 0,
+    "missingSequences": 0,
+    "firstMissing": [],
+    "unexpectedSequences": 0,
+    "measurementsStored": 3086400,
+    "measurementsExpected": 3086400,
+    "crcConflicts": 0,
+    "lossless": true
+  },
+  "workdir": "/tmp/thermolog-replay_ladder"
+}

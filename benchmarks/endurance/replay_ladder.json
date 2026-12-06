@@ -1,0 +1,15 @@
+{
+  "name": "replay_ladder_accelerated",
+  "description": "Network outages of 30 s, 1, 5, 15, 30 and 60 minutes (device time) at 60x, each followed by 30 minutes of recovery. One simulated device.",
+  "speed": 60,
+  "deviceSeconds": 19290,
+  "device": { "batch": 50, "rate": 50, "healthIntervalSeconds": 0.25, "drainTimeoutSeconds": 300 },
+  "events": [
+    { "kind": "network", "label": "network 30 s", "startSeconds": 1800, "durationSeconds": 30 },
+    { "kind": "network", "label": "network 1 min", "startSeconds": 3630, "durationSeconds": 60 },
+    { "kind": "network", "label": "network 5 min", "startSeconds": 5490, "durationSeconds": 300 },
+    { "kind": "network", "label": "network 15 min", "startSeconds": 7590, "durationSeconds": 900 },
+    { "kind": "network", "label": "network 30 min", "startSeconds": 10290, "durationSeconds": 1800 },
+    { "kind": "network", "label": "network 60 min", "startSeconds": 13890, "durationSeconds": 3600 }
+  ]
+}
