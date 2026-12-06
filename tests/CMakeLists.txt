@@ -48,3 +48,8 @@ thermolog_add_test(timing_tests
     SOURCES
         unit/timing/clock_sync_model_test.cpp
     LIBS thermolog::shared)
+
+thermolog_add_test(storage_tests
+    SOURCES
+        unit/storage/journal_format_test.cpp
+    LIBS thermolog::shared)
