@@ -1,4 +1,5 @@
 find_package(GTest REQUIRED)
+find_package(Threads REQUIRED)
 include(GoogleTest)
 
 # thermolog_add_test(<name> SOURCES <src...> LIBS <libs...> [LABELS <labels...>])
@@ -36,3 +37,9 @@ thermolog_add_test(util_tests
     SOURCES
         unit/util/json_test.cpp
     LIBS thermolog::shared)
+
+thermolog_add_test(acquisition_tests
+    SOURCES
+        unit/acquisition/deadline_scheduler_test.cpp
+        unit/acquisition/frame_assembler_test.cpp
+    LIBS thermolog::shared Threads::Threads)
