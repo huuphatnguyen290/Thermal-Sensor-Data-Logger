@@ -52,4 +52,5 @@ thermolog_add_test(timing_tests
 thermolog_add_test(storage_tests
     SOURCES
         unit/storage/journal_format_test.cpp
+        unit/storage/persistent_journal_test.cpp
     LIBS thermolog::shared)

@@ -17,7 +17,10 @@ add_library(thermolog_shared STATIC
     src/sensor/calibration.cpp
     src/sensor/thermocouple.cpp
     src/sensor/validation.cpp
+    src/storage/file_system.cpp
     src/storage/journal_format.cpp
+    src/storage/persistent_journal.cpp
+    src/storage/segment_scanner.cpp
     src/timing/clock_sync_model.cpp
     src/util/json.cpp
 )
