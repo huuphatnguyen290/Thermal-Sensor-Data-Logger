@@ -17,3 +17,18 @@ target_include_directories(thermolog_backend_core PUBLIC
 target_link_libraries(thermolog_backend_core
     PUBLIC thermolog::shared SQLite::SQLite3 Threads::Threads
     PRIVATE thermolog::compiler_options)
+
+# MQTT transport (Eclipse Paho C, asynchronous API with TLS support). Also used
+# by the simulator's virtual device.
+find_package(OpenSSL REQUIRED)  # required by the paho-mqtt3as imported target
+find_package(eclipse-paho-mqtt-c REQUIRED)
+
+add_library(thermolog_mqtt STATIC
+    src/mqtt/mqtt_client.cpp
+)
+add_library(thermolog::mqtt ALIAS thermolog_mqtt)
+target_include_directories(thermolog_mqtt PUBLIC
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>)
+target_link_libraries(thermolog_mqtt
+    PUBLIC thermolog::backend_core eclipse-paho-mqtt-c::paho-mqtt3as
+    PRIVATE thermolog::compiler_options)
