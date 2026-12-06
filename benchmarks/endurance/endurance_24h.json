@@ -1,0 +1,24 @@
+{
+  "name": "endurance_24h_accelerated",
+  "description": "24 hours of device time at 60x with network, broker and backend interruptions. One simulated device; frames flagged simulated. Broker and backend are killed with SIGKILL.",
+  "speed": 60,
+  "deviceSeconds": 86400,
+  "device": { "batch": 50, "rate": 50, "healthIntervalSeconds": 1, "drainTimeoutSeconds": 600 },
+  "events": [
+    { "kind": "network", "label": "network 30 s", "startSeconds": 3600, "durationSeconds": 30 },
+    { "kind": "network", "label": "network 5 min", "startSeconds": 10800, "durationSeconds": 300 },
+    { "kind": "network", "label": "network 30 min", "startSeconds": 21600, "durationSeconds": 1800 },
+    { "kind": "network", "label": "brief network 5 s (1/10)", "startSeconds": 32400, "durationSeconds": 5 },
+    { "kind": "network", "label": "brief network 5 s (2/10)", "startSeconds": 32520, "durationSeconds": 5 },
+    { "kind": "network", "label": "brief network 5 s (3/10)", "startSeconds": 32640, "durationSeconds": 5 },
+    { "kind": "network", "label": "brief network 5 s (4/10)", "startSeconds": 32760, "durationSeconds": 5 },
+    { "kind": "network", "label": "brief network 5 s (5/10)", "startSeconds": 32880, "durationSeconds": 5 },
+    { "kind": "network", "label": "brief network 5 s (6/10)", "startSeconds": 33000, "durationSeconds": 5 },
+    { "kind": "network", "label": "brief network 5 s (7/10)", "startSeconds": 33120, "durationSeconds": 5 },
+    { "kind": "network", "label": "brief network 5 s (8/10)", "startSeconds": 33240, "durationSeconds": 5 },
+    { "kind": "network", "label": "brief network 5 s (9/10)", "startSeconds": 33360, "durationSeconds": 5 },
+    { "kind": "network", "label": "brief network 5 s (10/10)", "startSeconds": 33480, "durationSeconds": 5 },
+    { "kind": "broker", "label": "broker 15 min", "startSeconds": 43200, "durationSeconds": 900, "signal": "KILL" },
+    { "kind": "backend", "label": "backend 1 h", "startSeconds": 57600, "durationSeconds": 3600, "signal": "KILL" }
+  ]
+}
