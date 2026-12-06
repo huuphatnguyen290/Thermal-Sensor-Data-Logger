@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  HOST_PACKAGES: >-
+    build-essential cmake ninja-build libgtest-dev libgmock-dev
+    libpaho-mqtt-dev libsqlite3-dev libssl-dev mosquitto
+
+jobs:
+  format:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install clang-format
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends clang-format
+      - name: Check formatting
+        run: |
+          clang-format --version
+          git ls-files '*.cpp' '*.hpp' '*.h' | xargs clang-format --dry-run --Werror
+
+  host:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: build + unit tests (debug)
+            preset: debug
+            tests: unit
+          - name: unit tests (ASan + UBSan)
+            preset: asan
+            tests: unit-asan
+          - name: integration tests (Mosquitto)
+            preset: debug
+            tests: integration
+          - name: release build
+            preset: release
+            tests: unit-release
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends $HOST_PACKAGES
+      - name: Configure
+        run: cmake --preset ${{ matrix.preset }}
+      - name: Build
+        run: cmake --build --preset ${{ matrix.preset }}
+      - name: Test
+        run: ctest --preset ${{ matrix.tests }}
+
+  firmware:
+    name: firmware (${{ matrix.profile }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - profile: default
+            args: build
+          - profile: hardware
+            args: >-
+              -B build-hardware -D SDKCONFIG=build-hardware/sdkconfig
+              -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.hardware" build
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build with ESP-IDF v5.5.1
+        run: ./scripts/build-firmware.sh ${{ matrix.args }}
+      - name: Image size
+        run: ls -l firmware/build*/thermolog_firmware.bin
