@@ -1,10 +1,10 @@
 #include "thermolog/backend/mqtt_client.hpp"
 
-#include <MQTTAsync.h>
-
 #include <chrono>
 #include <random>
 #include <stdexcept>
+
+#include <MQTTAsync.h>
 
 #include "thermolog/backend/log.hpp"
 
@@ -17,14 +17,17 @@ std::int64_t steady_now_us() {
 
 namespace {
 
-MqttClient* self(void* context) { return static_cast<MqttClient*>(context); }
+MqttClient* self(void* context) {
+    return static_cast<MqttClient*>(context);
+}
 
-void on_connected_cb(void* context, char* /*cause*/) { self(context)->on_connect_success(); }
+void on_connected_cb(void* context, char* /*cause*/) {
+    self(context)->on_connect_success();
+}
 
 void on_connect_failure_cb(void* context, MQTTAsync_failureData* response) {
-    self(context)->on_connect_failure(response != nullptr && response->message != nullptr
-                                          ? response->message
-                                          : "connect failed");
+    self(context)->on_connect_failure(
+        response != nullptr && response->message != nullptr ? response->message : "connect failed");
 }
 
 void on_connection_lost_cb(void* context, char* cause) {
@@ -54,8 +57,9 @@ MqttClient::~MqttClient() {
 
 void MqttClient::create_handle() {
     MQTTAsync handle = nullptr;
-    const int rc = MQTTAsync_create(&handle, options_.server_uri.c_str(), options_.client_id.c_str(),
-                                    MQTTCLIENT_PERSISTENCE_NONE, nullptr);
+    const int rc =
+        MQTTAsync_create(&handle, options_.server_uri.c_str(), options_.client_id.c_str(),
+                         MQTTCLIENT_PERSISTENCE_NONE, nullptr);
     if (rc != MQTTASYNC_SUCCESS) {
         throw std::runtime_error("MQTTAsync_create failed: " + std::to_string(rc));
     }
@@ -240,8 +244,9 @@ void MqttClient::on_connection_lost(const char* cause) {
 
 int MqttClient::on_message(char* topic, int topic_length, void* raw_message) {
     auto* message = static_cast<MQTTAsync_message*>(raw_message);
-    const std::string topic_name =
-        topic_length > 0 ? std::string(topic, static_cast<std::size_t>(topic_length)) : std::string(topic);
+    const std::string topic_name = topic_length > 0
+                                       ? std::string(topic, static_cast<std::size_t>(topic_length))
+                                       : std::string(topic);
     MessageHandler handler;
     {
         std::lock_guard<std::mutex> lock(mutex_);

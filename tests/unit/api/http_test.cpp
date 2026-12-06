@@ -94,9 +94,8 @@ TEST(JsonWriterTest, NestsAndSeparates) {
     w.key("raw").raw(R"({"x":[1]})");
     w.key("n").null();
     w.end_object();
-    EXPECT_EQ(w.str(),
-              R"({"s":"a\"b\\c\n\u0001","i":-3,"d":21.5,"nan":null,"t":true,)"
-              R"("arr":[1,2,{}],"raw":{"x":[1]},"n":null})");
+    EXPECT_EQ(w.str(), R"({"s":"a\"b\\c\n\u0001","i":-3,"d":21.5,"nan":null,"t":true,)"
+                       R"("arr":[1,2,{}],"raw":{"x":[1]},"n":null})");
 }
 
 TEST(JsonWriterTest, DoublesRoundTripShortest) {

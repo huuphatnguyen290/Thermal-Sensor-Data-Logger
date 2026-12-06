@@ -66,7 +66,7 @@ struct DevicePipelineStats {
 class DevicePipeline {
 public:
     DevicePipeline(DevicePipelineConfig config, ISensorDriver& driver,
-                  const CalibrationTable& calibration, const ITimeMapper* time_mapper = nullptr);
+                   const CalibrationTable& calibration, const ITimeMapper* time_mapper = nullptr);
 
     // Initialises the driver and opens (and recovers) the journal.
     bool open(std::string& error);

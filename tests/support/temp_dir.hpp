@@ -10,7 +10,8 @@ namespace thermolog::test {
 class TempDir {
 public:
     TempDir() {
-        std::string pattern = (std::filesystem::temp_directory_path() / "thermolog-XXXXXX").string();
+        std::string pattern =
+            (std::filesystem::temp_directory_path() / "thermolog-XXXXXX").string();
         if (::mkdtemp(pattern.data()) == nullptr) {
             std::abort();
         }

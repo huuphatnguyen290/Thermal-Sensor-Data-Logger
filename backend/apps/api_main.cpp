@@ -76,7 +76,7 @@ int main(int argc, char** argv) {
                 if (level != "debug" && level != "info" && level != "warn" && level != "error") {
                     throw std::invalid_argument("unknown log level " + level);
                 }
-                set_log_level(level == "debug"  ? LogLevel::Debug
+                set_log_level(level == "debug"   ? LogLevel::Debug
                               : level == "warn"  ? LogLevel::Warn
                               : level == "error" ? LogLevel::Error
                                                  : LogLevel::Info);
@@ -87,8 +87,7 @@ int main(int argc, char** argv) {
                 throw std::invalid_argument("unknown argument " + arg);
             }
         }
-        if (server.port < 0 || server.port > 65535 || server.workers == 0 ||
-            server.workers > 64) {
+        if (server.port < 0 || server.port > 65535 || server.workers == 0 || server.workers > 64) {
             throw std::invalid_argument("port must be 0..65535 and workers 1..64");
         }
     } catch (const std::exception& e) {

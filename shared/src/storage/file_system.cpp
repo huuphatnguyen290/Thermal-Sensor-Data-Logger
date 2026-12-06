@@ -1,11 +1,11 @@
 #include "thermolog/storage/file_system.hpp"
 
+#include <cerrno>
+
 #include <dirent.h>
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <unistd.h>
-
-#include <cerrno>
 
 namespace thermolog::fs {
 
@@ -72,7 +72,9 @@ bool file_size(const std::string& path, std::uint64_t& size) {
     return true;
 }
 
-bool remove_file(const std::string& path) { return ::unlink(path.c_str()) == 0; }
+bool remove_file(const std::string& path) {
+    return ::unlink(path.c_str()) == 0;
+}
 
 bool rename_file(const std::string& from, const std::string& to) {
     return std::rename(from.c_str(), to.c_str()) == 0;

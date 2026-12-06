@@ -1,8 +1,8 @@
-#include <gtest/gtest.h>
+#include "thermolog/util/json.hpp"
 
 #include <string>
 
-#include "thermolog/util/json.hpp"
+#include <gtest/gtest.h>
 
 namespace thermolog {
 namespace {
@@ -52,7 +52,9 @@ TEST(Json, GetIntRejectsFractions) {
 
 TEST(Json, DecodesEscapesAndUnicode) {
     const JsonValue v = parse_ok(R"("a\"b\\c\/d\n\u00b0C \ud83d\ude00")");
-    EXPECT_EQ(v.as_string(), "a\"b\\c/d\n\xC2\xB0" "C \xF0\x9F\x98\x80");
+    EXPECT_EQ(v.as_string(),
+              "a\"b\\c/d\n\xC2\xB0"
+              "C \xF0\x9F\x98\x80");
 }
 
 TEST(Json, ParsesNumbers) {

@@ -58,8 +58,8 @@ DecodeError decode_segment_header(const std::uint8_t* data, std::size_t length,
     return DecodeError::None;
 }
 
-std::size_t encode_entry(const std::uint8_t* record, std::size_t record_length,
-                         std::uint8_t* out, std::size_t capacity) {
+std::size_t encode_entry(const std::uint8_t* record, std::size_t record_length, std::uint8_t* out,
+                         std::size_t capacity) {
     if (record == nullptr || record_length == 0 || record_length > 0xFFFF) {
         return 0;
     }
@@ -102,8 +102,9 @@ DecodeError decode_entry(const std::uint8_t* data, std::size_t length, EntryView
 }
 
 std::vector<std::uint8_t> encode_checkpoint(const Checkpoint& checkpoint) {
-    const std::size_t count =
-        checkpoint.boots.size() < kMaxCheckpointBoots ? checkpoint.boots.size() : kMaxCheckpointBoots;
+    const std::size_t count = checkpoint.boots.size() < kMaxCheckpointBoots
+                                  ? checkpoint.boots.size()
+                                  : kMaxCheckpointBoots;
     std::vector<std::uint8_t> out(16 + 16 * count + 4);
     ByteWriter w(out.data(), out.size());
     w.u32(kCheckpointMagic);
@@ -160,7 +161,8 @@ DecodeError decode_checkpoint(const std::uint8_t* data, std::size_t length, Chec
 
 std::string segment_file_name(std::uint64_t segment_index) {
     char buf[32];
-    std::snprintf(buf, sizeof(buf), "seg-%08llu.tlj", static_cast<unsigned long long>(segment_index));
+    std::snprintf(buf, sizeof(buf), "seg-%08llu.tlj",
+                  static_cast<unsigned long long>(segment_index));
     return buf;
 }
 

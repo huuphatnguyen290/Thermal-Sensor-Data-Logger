@@ -1,11 +1,12 @@
-#include <gtest/gtest.h>
+#include "thermolog/storage/persistent_journal.hpp"
 
 #include <filesystem>
 #include <fstream>
 
+#include <gtest/gtest.h>
+
 #include "support/frames.hpp"
 #include "support/temp_dir.hpp"
-#include "thermolog/storage/persistent_journal.hpp"
 
 namespace thermolog {
 namespace {

@@ -27,7 +27,7 @@ struct HealthInputs {
 
     DevicePipelineStats pipeline;
     std::uint32_t timer_alarms = 0;
-    std::int64_t max_wake_latency_us = 0;   // Since the previous report.
+    std::int64_t max_wake_latency_us = 0;  // Since the previous report.
     std::int64_t mean_wake_latency_us = 0;
 
     bool adc_present = false;

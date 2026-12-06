@@ -4,11 +4,12 @@
 #include <atomic>
 #include <cstdint>
 
+#include "thermolog/acquisition/sensor_driver.hpp"
+#include "thermolog/sensor/conversion_window.hpp"
+
 #include "ads131m08_device.hpp"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
-#include "thermolog/acquisition/sensor_driver.hpp"
-#include "thermolog/sensor/conversion_window.hpp"
 #include "tmp117.hpp"
 
 namespace thermolog::fw {
@@ -23,9 +24,9 @@ struct PhysicalDriverConfig {
 };
 
 struct PhysicalDriverStats {
-    std::uint32_t conversions = 0;      // DRDY events handled.
-    std::uint32_t missed_drdy = 0;      // Gaps of more than 1.5 conversion periods.
-    std::uint32_t crc_errors = 0;       // Frames failing the output CRC.
+    std::uint32_t conversions = 0;  // DRDY events handled.
+    std::uint32_t missed_drdy = 0;  // Gaps of more than 1.5 conversion periods.
+    std::uint32_t crc_errors = 0;   // Frames failing the output CRC.
     std::uint32_t spi_errors = 0;
     std::uint32_t cold_junction_errors = 0;
 };

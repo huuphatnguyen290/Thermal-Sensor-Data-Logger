@@ -1,8 +1,9 @@
+#include "thermolog/backend/sqlite_repository.hpp"
+
 #include <gtest/gtest.h>
 
 #include "support/frames.hpp"
 #include "support/temp_dir.hpp"
-#include "thermolog/backend/sqlite_repository.hpp"
 
 namespace thermolog::backend {
 namespace {
@@ -76,8 +77,9 @@ TEST_F(RepositoryTest, ConflictingPayloadIsRecordedNotStored) {
     const auto result = repo_.store_one(altered, 2);
     EXPECT_EQ(result.frames_conflicting, 1U);
     EXPECT_EQ(count_rows(repo_.database(), "frame_conflicts"), 1);
-    Statement t(repo_.database(),
-                "SELECT temperature_mc FROM measurements WHERE frame_sequence = 1 AND channel_id = 0");
+    Statement t(
+        repo_.database(),
+        "SELECT temperature_mc FROM measurements WHERE frame_sequence = 1 AND channel_id = 0");
     ASSERT_TRUE(t.step());
     EXPECT_EQ(t.column_int(0), make_frame(1).temperatures_mc[0]);  // first write wins
 }
@@ -112,8 +114,9 @@ TEST_F(RepositoryTest, MultiBatchTransactionIsAllOrNothing) {
     DecodedBatch bad = batch_of(4, 1);
     // Make the insert of frame 4 fail in the middle of the transaction, after
     // frames 2 and 3 were already written inside it.
-    repo_.database().exec("CREATE TRIGGER fail_seq_4 BEFORE INSERT ON frames "
-                          "WHEN NEW.frame_sequence = 4 BEGIN SELECT RAISE(ABORT, 'injected'); END");
+    repo_.database().exec(
+        "CREATE TRIGGER fail_seq_4 BEFORE INSERT ON frames "
+        "WHEN NEW.frame_sequence = 4 BEGIN SELECT RAISE(ABORT, 'injected'); END");
     EXPECT_THROW(repo_.store({&good, &bad}, 2), SqliteError);
     // Nothing from the failed transaction is visible, so nothing may be acked.
     EXPECT_EQ(count_rows(repo_.database(), "frames"), 2);

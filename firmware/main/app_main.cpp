@@ -15,6 +15,9 @@
 #include <memory>
 #include <string>
 
+#include "thermolog/device/device_pipeline.hpp"
+#include "thermolog/protocol/identity.hpp"
+
 #include "acquisition_timer.hpp"
 #include "bootloader_random.h"
 #include "esp_app_desc.h"
@@ -32,8 +35,6 @@
 #include "nvs_flash.h"
 #include "sdkconfig.h"
 #include "storage.hpp"
-#include "thermolog/device/device_pipeline.hpp"
-#include "thermolog/protocol/identity.hpp"
 #include "time_sync.hpp"
 #include "wifi_manager.hpp"
 
@@ -217,13 +218,13 @@ void monitor_loop(void*) {
         for (const auto& t : tasks) {
             if (t.handle != nullptr) {
                 in.tasks[in.task_count++] = {
-                    t.name,
-                    static_cast<std::uint32_t>(uxTaskGetStackHighWaterMark(t.handle))};
+                    t.name, static_cast<std::uint32_t>(uxTaskGetStackHighWaterMark(t.handle))};
             }
         }
         const std::string json = build_health_json(in);
-        ESP_LOGI(kTag, "health: slots=%" PRIu64 " skipped=%" PRIu64 " pending=%" PRIu64
-                       " heap=%u mqtt=%d",
+        ESP_LOGI(kTag,
+                 "health: slots=%" PRIu64 " skipped=%" PRIu64 " pending=%" PRIu64
+                 " heap=%u mqtt=%d",
                  in.pipeline.slots_acquired, in.pipeline.slots_skipped,
                  in.pipeline.pending.pending_sequences,
                  static_cast<unsigned>(esp_get_free_heap_size()), in.mqtt_connected ? 1 : 0);

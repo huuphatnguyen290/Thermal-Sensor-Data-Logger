@@ -26,8 +26,7 @@ const char* to_string(AppendStatus status) {
 PersistentJournal::PersistentJournal(JournalConfig config) : config_(std::move(config)) {
     config_.flush_every_records = std::max<std::uint32_t>(1, config_.flush_every_records);
     // Room for one full durability batch plus slack while media writes fail.
-    write_buffer_limit_ =
-        static_cast<std::size_t>(config_.flush_every_records) * 4 * kMaxEntrySize;
+    write_buffer_limit_ = static_cast<std::size_t>(config_.flush_every_records) * 4 * kMaxEntrySize;
     write_buffer_.reserve(write_buffer_limit_);
 }
 
@@ -240,9 +239,8 @@ AppendStatus PersistentJournal::append_encoded_locked(const std::uint8_t* raw, s
     const bool active_usable = active_info != nullptr;
     const std::uint64_t current_size =
         active_usable ? active_info->durable_bytes : kSegmentHeaderSize;
-    const bool rotate =
-        current_size + write_buffer_.size() + needed > config_.segment_max_bytes &&
-        (active_usable || !write_buffer_.empty());
+    const bool rotate = current_size + write_buffer_.size() + needed > config_.segment_max_bytes &&
+                        (active_usable || !write_buffer_.empty());
     const std::uint64_t new_segment_cost =
         (!active_usable ? kSegmentHeaderSize : 0) + (rotate ? kSegmentHeaderSize : 0);
 
@@ -393,8 +391,7 @@ std::size_t PersistentJournal::read_unacknowledged(ReplayCursor& cursor, std::si
         std::uint64_t offset = 0;
         bool batch_full = false;
         while (true) {
-            const auto step =
-                scanner.next(stored.record, stored.raw, stored.raw_length, offset);
+            const auto step = scanner.next(stored.record, stored.raw, stored.raw_length, offset);
             if (step != SegmentScanner::Step::Record) {
                 if (step == SegmentScanner::Step::Error) {
                     ++stats_.io_errors;

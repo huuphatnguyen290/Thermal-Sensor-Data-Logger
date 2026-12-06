@@ -194,9 +194,9 @@ TEST_F(MonitoringApiTest, PagesThroughEveryFrameExactlyOnce) {
 }
 
 TEST_F(MonitoringApiTest, FiltersByTimeAndChannelAndKeepsInvalidReadings) {
-    const Reply r = get(
-        "/api/devices/dev-a/measurements?from=2026-12-06T10:15:31Z&to=2026-12-06T10:15:32Z"
-        "&channels=0,5");
+    const Reply r =
+        get("/api/devices/dev-a/measurements?from=2026-12-06T10:15:31Z&to=2026-12-06T10:15:32Z"
+            "&channels=0,5");
     ASSERT_EQ(r.response.status, 200) << r.response.body;
     const auto& frames = r.json.find("frames")->as_array();
     ASSERT_EQ(frames.size(), 10U);  // Sequences 10..19; `to` is exclusive.
@@ -218,9 +218,9 @@ TEST_F(MonitoringApiTest, ExportsMeasurementsAsCsv) {
     ASSERT_EQ(r.response.status, 200);
     EXPECT_EQ(r.response.content_type, "text/csv; charset=utf-8");
     const std::string& body = r.response.body;
-    EXPECT_EQ(body.rfind("boot_id,sequence,utc_timestamp_us,utc_time,channel,temperature_c,status\n",
-                         0),
-              0U);
+    EXPECT_EQ(
+        body.rfind("boot_id,sequence,utc_timestamp_us,utc_time,channel,temperature_c,status\n", 0),
+        0U);
     EXPECT_EQ(std::count(body.begin(), body.end(), '\n'), 1 + 5 * 2);
     EXPECT_NE(body.find("0000000000000001,0," + std::to_string(kT0) +
                         ",2026-12-06T10:15:30.000000Z,0,20,valid\n"),
@@ -248,13 +248,13 @@ TEST_F(MonitoringApiTest, DownsamplesUsableReadingsIntoBuckets) {
     EXPECT_EQ(num(first[1], "count"), 9) << "the open-circuit reading is not a temperature";
     EXPECT_EQ(num(buckets.back(), "startUs"), kT0 + 11'000'000);
 
-    EXPECT_EQ(get("/api/devices/dev-a/measurements?interval=0.001&from=0&to=86400000000")
-                  .response.status,
-              400);
+    EXPECT_EQ(
+        get("/api/devices/dev-a/measurements?interval=0.001&from=0&to=86400000000").response.status,
+        400);
     EXPECT_EQ(get("/api/devices/dev-a/measurements?interval=1&limit=5").response.status, 400);
-    EXPECT_EQ(get("/api/devices/dev-a/measurements?interval=1&from=0&to=999999999999999")
-                  .response.status,
-              400)
+    EXPECT_EQ(
+        get("/api/devices/dev-a/measurements?interval=1&from=0&to=999999999999999").response.status,
+        400)
         << "aggregate range is bounded";
 }
 

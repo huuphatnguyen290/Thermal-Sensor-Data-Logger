@@ -21,7 +21,8 @@ const char* to_string(ConnectionManager::State state) {
 ConnectionManager::ConnectionManager(const Config& config, std::uint64_t jitter_seed)
     : config_(config),
       backoff_us_(config.initial_backoff_us),
-      rng_state_(jitter_seed != 0 ? jitter_seed : 0x9E3779B97F4A7C15ULL) {}
+      rng_state_(jitter_seed != 0 ? jitter_seed : 0x9E3779B97F4A7C15ULL) {
+}
 
 std::uint64_t ConnectionManager::next_random() {
     // xorshift64*: tiny, deterministic for tests, good enough for jitter.
@@ -112,7 +113,8 @@ void ConnectionManager::schedule_retry(std::int64_t now_us) {
     // Equal jitter: wait between backoff/2 and backoff.
     const std::int64_t half = backoff_us_ / 2;
     const auto jitter =
-        half > 0 ? static_cast<std::int64_t>(next_random() % static_cast<std::uint64_t>(half + 1)) : 0;
+        half > 0 ? static_cast<std::int64_t>(next_random() % static_cast<std::uint64_t>(half + 1))
+                 : 0;
     next_attempt_us_ = now_us + half + jitter;
     state_ = State::Reconnecting;
     const double grown = static_cast<double>(backoff_us_) * config_.multiplier;

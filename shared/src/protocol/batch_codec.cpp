@@ -8,8 +8,8 @@
 
 namespace thermolog {
 
-BatchEncoder::BatchEncoder(std::uint8_t* buffer, std::size_t capacity,
-                           std::string_view device_id, std::uint64_t boot_id)
+BatchEncoder::BatchEncoder(std::uint8_t* buffer, std::size_t capacity, std::string_view device_id,
+                           std::uint64_t boot_id)
     : buffer_(buffer), capacity_(capacity) {
     if (buffer == nullptr || !is_valid_device_id(device_id) ||
         capacity < batch_overhead(device_id.size())) {

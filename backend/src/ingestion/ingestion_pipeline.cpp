@@ -144,8 +144,8 @@ void IngestionPipeline::store_telemetry(const std::vector<Message>& messages) {
         const std::string_view text(reinterpret_cast<const char*>(m.payload.data()),
                                     m.payload.size());
         JsonParseError error;
-        const JsonValue doc = text.size() <= kMaxTelemetryBytes ? parse_json(text, error)
-                                                                : JsonValue{};
+        const JsonValue doc =
+            text.size() <= kMaxTelemetryBytes ? parse_json(text, error) : JsonValue{};
         TelemetryRecord r;
         r.device_id = m.device_id;
         r.received_at_us = m.received_at_us;

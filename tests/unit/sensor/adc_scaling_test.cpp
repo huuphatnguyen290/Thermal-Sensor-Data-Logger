@@ -1,6 +1,6 @@
-#include <gtest/gtest.h>
-
 #include "thermolog/sensor/adc_scaling.hpp"
+
+#include <gtest/gtest.h>
 
 namespace thermolog {
 namespace {

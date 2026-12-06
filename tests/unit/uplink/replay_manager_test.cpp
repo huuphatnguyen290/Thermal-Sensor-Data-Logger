@@ -1,12 +1,14 @@
-#include <gtest/gtest.h>
+#include "thermolog/uplink/replay_manager.hpp"
 
 #include <set>
 #include <vector>
 
+#include <gtest/gtest.h>
+
+#include "thermolog/protocol/batch_codec.hpp"
+
 #include "support/frames.hpp"
 #include "support/temp_dir.hpp"
-#include "thermolog/protocol/batch_codec.hpp"
-#include "thermolog/uplink/replay_manager.hpp"
 
 namespace thermolog {
 namespace {
@@ -189,7 +191,7 @@ TEST_F(ReplayManagerTest, ReconnectRestartsFromAcknowledgedPosition) {
     replay.on_connected(0);
     replay.poll(0, transport_);
     replay.on_ack(backend_.receive(transport_.batches.at(0)), 1);  // 0..39 committed
-    replay.poll(500'000, transport_);                             // 40..79 sent, ack lost
+    replay.poll(500'000, transport_);                              // 40..79 sent, ack lost
     replay.on_disconnected();
     EXPECT_EQ(replay.poll(600'000, transport_), 0U);  // nothing while disconnected
 

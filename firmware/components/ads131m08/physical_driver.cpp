@@ -89,14 +89,13 @@ bool PhysicalThermocoupleDriver::initialize() {
     if (configure(adc_a_) != ESP_OK || configure(adc_b_) != ESP_OK) {
         return false;
     }
-    if (cold_junction_.attach(config_.pin_sda, config_.pin_scl, config_.tmp117_address) !=
-        ESP_OK) {
+    if (cold_junction_.attach(config_.pin_sda, config_.pin_scl, config_.tmp117_address) != ESP_OK) {
         // Continue: channels report no data until the reference recovers.
         ESP_LOGE(kTag, "TMP117 cold-junction sensor not available");
     }
 
-    if (xTaskCreatePinnedToCore(&reader_entry, "adc_reader", 4096, this, kReaderPriority,
-                                &reader_, 1) != pdPASS) {
+    if (xTaskCreatePinnedToCore(&reader_entry, "adc_reader", 4096, this, kReaderPriority, &reader_,
+                                1) != pdPASS) {
         return false;
     }
     gpio_config_t drdy = {};

@@ -47,9 +47,9 @@ public:
         double max_slew_ppm = 500.0;
         std::int64_t min_slew_duration_us = 10'000'000;
         double max_drift_ppm = 200.0;
-        std::int64_t min_drift_interval_us = 300'000'000;        // 5 min
-        std::int64_t max_drift_baseline_us = 14'400'000'000LL;   // 4 h
-        std::int64_t drift_prior_weight_us = 3'600'000'000LL;    // 1 h
+        std::int64_t min_drift_interval_us = 300'000'000;       // 5 min
+        std::int64_t max_drift_baseline_us = 14'400'000'000LL;  // 4 h
+        std::int64_t drift_prior_weight_us = 3'600'000'000LL;   // 1 h
         double residual_drift_ppm = 20.0;
         std::int64_t holdover_after_us = 3'600'000'000LL;  // 1 h without sync.
     };

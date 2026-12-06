@@ -1,8 +1,8 @@
-#include <gtest/gtest.h>
+#include "thermolog/uplink/connection_manager.hpp"
 
 #include <set>
 
-#include "thermolog/uplink/connection_manager.hpp"
+#include <gtest/gtest.h>
 
 namespace thermolog {
 namespace {

@@ -99,8 +99,8 @@ bool ClockSyncModel::observe(const Observation& obs) {
     } else {
         // Slew from the current mapping, which keeps utc(m) continuous.
         const double max_rate = config_.max_slew_ppm * 1e-6;
-        const auto needed = static_cast<std::int64_t>(
-            std::ceil(std::fabs(static_cast<double>(error)) / max_rate));
+        const auto needed =
+            static_cast<std::int64_t>(std::ceil(std::fabs(static_cast<double>(error)) / max_rate));
         const std::int64_t duration = std::max(config_.min_slew_duration_us, needed);
         utc0_ = predicted;
         slew_slope_ = steady_slope_ + static_cast<double>(error) / static_cast<double>(duration);

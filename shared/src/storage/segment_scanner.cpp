@@ -7,7 +7,8 @@ namespace thermolog {
 
 SegmentScanner::SegmentScanner(std::FILE* file, std::uint64_t start_offset,
                                std::uint64_t end_offset)
-    : file_(file), end_(end_offset), buffer_offset_(start_offset), valid_end_(start_offset) {}
+    : file_(file), end_(end_offset), buffer_offset_(start_offset), valid_end_(start_offset) {
+}
 
 bool SegmentScanner::fill() {
     // Slide unread bytes to the front, then top up from the file.

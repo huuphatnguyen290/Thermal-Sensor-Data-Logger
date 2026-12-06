@@ -1,9 +1,10 @@
-#include <gtest/gtest.h>
+#include "thermolog/protocol/batch_codec.hpp"
 
 #include <vector>
 
+#include <gtest/gtest.h>
+
 #include "thermolog/protocol/ack.hpp"
-#include "thermolog/protocol/batch_codec.hpp"
 #include "thermolog/protocol/identity.hpp"
 #include "thermolog/protocol/topics.hpp"
 

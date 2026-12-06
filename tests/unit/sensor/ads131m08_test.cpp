@@ -50,8 +50,7 @@ TEST(Ads131m08, GainCodes) {
 TEST(Ads131m08, CrcMatchesTheStandardCheckValue) {
     // CRC-16/CCITT-FALSE check value for "123456789".
     const char* text = "123456789";
-    EXPECT_EQ(crc16_ccitt(reinterpret_cast<const std::uint8_t*>(text), std::strlen(text)),
-              0x29B1);
+    EXPECT_EQ(crc16_ccitt(reinterpret_cast<const std::uint8_t*>(text), std::strlen(text)), 0x29B1);
 }
 
 TEST(Ads131m08, DecodesFrameAndVerifiesCrc) {

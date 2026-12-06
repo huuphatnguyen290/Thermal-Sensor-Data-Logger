@@ -6,7 +6,9 @@ double AdcScale::millivolts_per_code() const {
     return full_scale_millivolts() / static_cast<double>(std::int64_t{1} << (bits - 1));
 }
 
-double AdcScale::full_scale_millivolts() const { return reference_volts * 1000.0 / pga_gain; }
+double AdcScale::full_scale_millivolts() const {
+    return reference_volts * 1000.0 / pga_gain;
+}
 
 std::int32_t sign_extend(std::uint32_t raw, int bits) {
     const std::uint32_t mask = bits >= 32 ? 0xFFFFFFFFU : ((1U << bits) - 1U);

@@ -15,7 +15,9 @@ std::int32_t to_millicelsius(double celsius) {
     return static_cast<std::int32_t>(std::lround(mc));
 }
 
-void SensorValidator::reset() { state_ = {}; }
+void SensorValidator::reset() {
+    state_ = {};
+}
 
 SensorValidator::Result SensorValidator::validate(std::size_t channel, bool enabled,
                                                   const ChannelReading& reading,

@@ -6,8 +6,7 @@
 
 namespace thermolog {
 
-ReplayManager::ReplayManager(PersistentJournal& journal, std::string device_id,
-                             ReplayConfig config)
+ReplayManager::ReplayManager(PersistentJournal& journal, std::string device_id, ReplayConfig config)
     : journal_(journal),
       device_id_(std::move(device_id)),
       config_(config),
