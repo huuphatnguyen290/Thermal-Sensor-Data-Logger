@@ -143,6 +143,21 @@ CREATE TABLE IF NOT EXISTS fault_detector_state (
 );
 )SQL";
 
+// v3: latest device-reported telemetry. Devices publish health snapshots and a
+// retained online/offline status; only the newest of each is kept per device.
+// Payloads are stored verbatim (validated JSON) so the API can return exactly
+// what the device reported.
+constexpr const char* kSchemaV3 = R"SQL(
+CREATE TABLE IF NOT EXISTS device_telemetry (
+    device_id             TEXT PRIMARY KEY REFERENCES devices(device_id),
+    connection_state      TEXT,
+    state_json            TEXT,
+    state_received_at_us  INTEGER,
+    health_json           TEXT,
+    health_received_at_us INTEGER
+);
+)SQL";
+
 }  // namespace
 
 void configure_connection(Database& db, const DatabaseOptions& options) {
@@ -159,6 +174,7 @@ void migrate(Database& db) {
     // upgraded in place by running all of them.
     db.exec(kSchemaV1);
     db.exec(kSchemaV2);
+    db.exec(kSchemaV3);
     Statement current(db, "SELECT MAX(version) FROM schema_version");
     const bool has_row = current.step() && !current.is_null(0);
     const auto version = has_row ? current.column_int(0) : 0;
