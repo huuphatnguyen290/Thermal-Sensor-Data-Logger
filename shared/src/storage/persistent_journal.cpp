@@ -235,9 +235,11 @@ AppendStatus PersistentJournal::append_encoded_locked(const std::uint8_t* raw, s
 
     // Rotate when the segment the buffer will be flushed into cannot take
     // this record as well.
-    const bool active_usable = has_active_ && !active_.broken;
+    const SegmentInfo* active_info =
+        has_active_ && !active_.broken ? find_segment(active_.index) : nullptr;
+    const bool active_usable = active_info != nullptr;
     const std::uint64_t current_size =
-        active_usable ? find_segment(active_.index)->durable_bytes : kSegmentHeaderSize;
+        active_usable ? active_info->durable_bytes : kSegmentHeaderSize;
     const bool rotate =
         current_size + write_buffer_.size() + needed > config_.segment_max_bytes &&
         (active_usable || !write_buffer_.empty());
@@ -306,6 +308,15 @@ bool PersistentJournal::flush_locked() {
             return false;
         }
     }
+    // The active segment is always registered in segments_; if that invariant
+    // were ever broken, fail the flush (data stays buffered) instead of
+    // writing bytes that no segment accounts for.
+    SegmentInfo* seg = find_segment(active_.index);
+    if (seg == nullptr) {
+        ++stats_.io_errors;
+        active_.broken = true;
+        return false;
+    }
     std::FILE* f = active_.file.get();
     if (std::fwrite(write_buffer_.data(), 1, write_buffer_.size(), f) != write_buffer_.size() ||
         !fs::sync_file(f)) {
@@ -316,14 +327,13 @@ bool PersistentJournal::flush_locked() {
         active_.file.close();
         return false;
     }
-    SegmentInfo& seg = *find_segment(active_.index);
-    seg.durable_bytes += write_buffer_.size();
-    if (!seg.has_records) {
-        seg.first_sequence = buffered_first_sequence_;
-        seg.has_records = true;
+    seg->durable_bytes += write_buffer_.size();
+    if (!seg->has_records) {
+        seg->first_sequence = buffered_first_sequence_;
+        seg->has_records = true;
     }
-    seg.end_sequence = std::max(seg.end_sequence, buffered_end_sequence_);
-    seg.records += buffered_records_;
+    seg->end_sequence = std::max(seg->end_sequence, buffered_end_sequence_);
+    seg->records += buffered_records_;
     write_buffer_.clear();
     buffered_records_ = 0;
     ++stats_.flushes;
