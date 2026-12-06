@@ -17,6 +17,7 @@ RUN apt-get update \
         libgmock-dev \
         libpaho-mqtt-dev \
         libsqlite3-dev \
+        libssl-dev \
         mosquitto \
         mosquitto-clients \
         ninja-build \
