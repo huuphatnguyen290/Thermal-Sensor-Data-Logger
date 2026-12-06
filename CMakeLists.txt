@@ -25,3 +25,9 @@ include(ThermologCompilerOptions)
 if(THERMOLOG_BUILD_TESTS)
     enable_testing()
 endif()
+
+add_subdirectory(shared)
+
+if(THERMOLOG_BUILD_TESTS)
+    add_subdirectory(tests)
+endif()

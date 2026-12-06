@@ -1,0 +1,24 @@
+find_package(GTest REQUIRED)
+include(GoogleTest)
+
+# thermolog_add_test(<name> SOURCES <src...> LIBS <libs...> [LABELS <labels...>])
+function(thermolog_add_test name)
+    cmake_parse_arguments(ARG "" "" "SOURCES;LIBS;LABELS" ${ARGN})
+    add_executable(${name} ${ARG_SOURCES})
+    target_link_libraries(${name} PRIVATE ${ARG_LIBS} GTest::gtest_main thermolog::compiler_options)
+    target_include_directories(${name} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+    if(NOT ARG_LABELS)
+        set(ARG_LABELS unit)
+    endif()
+    gtest_discover_tests(${name}
+        PROPERTIES LABELS "${ARG_LABELS}"
+        DISCOVERY_TIMEOUT 30)
+endfunction()
+
+thermolog_add_test(protocol_tests
+    SOURCES
+        unit/protocol/batch_codec_test.cpp
+        unit/protocol/crc32c_test.cpp
+        unit/protocol/frame_json_test.cpp
+        unit/protocol/record_codec_test.cpp
+    LIBS thermolog::shared)
