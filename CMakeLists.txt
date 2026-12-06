@@ -27,6 +27,7 @@ if(THERMOLOG_BUILD_TESTS)
 endif()
 
 add_subdirectory(shared)
+add_subdirectory(simulator)
 
 if(THERMOLOG_BUILD_BACKEND)
     add_subdirectory(backend)

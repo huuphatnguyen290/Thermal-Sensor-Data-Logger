@@ -1,0 +1,13 @@
+# Thermal simulator: a deterministic thermal scene, a simulated thermocouple
+# driver implementing ISensorDriver, and a virtual device that runs the same
+# shared acquisition, journal and replay code as the ESP32 firmware.
+
+add_library(thermolog_sim STATIC
+    src/thermal_model.cpp
+)
+add_library(thermolog::sim ALIAS thermolog_sim)
+target_include_directories(thermolog_sim PUBLIC
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>)
+target_link_libraries(thermolog_sim
+    PUBLIC thermolog::shared
+    PRIVATE thermolog::compiler_options)
