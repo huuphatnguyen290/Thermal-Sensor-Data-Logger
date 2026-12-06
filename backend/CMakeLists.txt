@@ -32,3 +32,7 @@ target_include_directories(thermolog_mqtt PUBLIC
 target_link_libraries(thermolog_mqtt
     PUBLIC thermolog::backend_core eclipse-paho-mqtt-c::paho-mqtt3as
     PRIVATE thermolog::compiler_options)
+
+add_executable(thermolog-ingest apps/ingest_main.cpp)
+target_link_libraries(thermolog-ingest PRIVATE thermolog::mqtt thermolog::compiler_options)
+install(TARGETS thermolog-ingest RUNTIME DESTINATION bin)
