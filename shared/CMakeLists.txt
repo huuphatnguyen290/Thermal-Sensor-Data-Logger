@@ -3,6 +3,7 @@
 # so the same sources compile under ESP-IDF (see firmware/components/thermolog_shared).
 
 add_library(thermolog_shared STATIC
+    src/acquisition/deadline_scheduler.cpp
     src/protocol/ack.cpp
     src/protocol/batch_codec.cpp
     src/protocol/crc32c.cpp
