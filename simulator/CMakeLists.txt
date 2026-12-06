@@ -14,3 +14,11 @@ target_include_directories(thermolog_sim PUBLIC
 target_link_libraries(thermolog_sim
     PUBLIC thermolog::shared
     PRIVATE thermolog::compiler_options)
+
+# The virtual device app reuses the backend's Paho wrapper for MQTT.
+if(THERMOLOG_BUILD_BACKEND)
+    add_executable(thermolog-virtual-device apps/virtual_device_main.cpp)
+    target_link_libraries(thermolog-virtual-device
+        PRIVATE thermolog::sim thermolog::mqtt thermolog::compiler_options)
+    install(TARGETS thermolog-virtual-device RUNTIME DESTINATION bin)
+endif()
