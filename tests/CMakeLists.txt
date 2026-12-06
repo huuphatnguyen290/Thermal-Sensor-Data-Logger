@@ -7,6 +7,7 @@ function(thermolog_add_test name)
     add_executable(${name} ${ARG_SOURCES})
     target_link_libraries(${name} PRIVATE ${ARG_LIBS} GTest::gtest_main thermolog::compiler_options)
     target_include_directories(${name} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+    target_compile_definitions(${name} PRIVATE THERMOLOG_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
     if(NOT ARG_LABELS)
         set(ARG_LABELS unit)
     endif()
@@ -26,6 +27,7 @@ thermolog_add_test(protocol_tests
 thermolog_add_test(sensor_tests
     SOURCES
         unit/sensor/adc_scaling_test.cpp
+        unit/sensor/calibration_test.cpp
         unit/sensor/thermocouple_test.cpp
     LIBS thermolog::shared)
 

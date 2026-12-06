@@ -1,0 +1,34 @@
+{
+  "description": "Template only. The values below illustrate the format and are not results of a real calibration; replace them with your own comparison data.",
+  "channels": [
+    {
+      "channelId": 0,
+      "name": "S01",
+      "sensorType": "K",
+      "offsetCelsius": 0.0,
+      "gain": 1.0,
+      "enabled": true
+    },
+    {
+      "channelId": 3,
+      "name": "S04",
+      "sensorType": "K",
+      "offsetCelsius": -0.15,
+      "gain": 1.002,
+      "enabled": true,
+      "calibration": {
+        "date": "2026-11-02",
+        "referenceTemperatureCelsius": 100.0,
+        "method": "Dry-block comparison against a reference PRT at 0, 100 and 200 C",
+        "rangeCelsius": [0, 200],
+        "status": "calibrated"
+      }
+    },
+    {
+      "channelId": 15,
+      "name": "S16",
+      "sensorType": "K",
+      "enabled": false
+    }
+  ]
+}
