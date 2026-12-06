@@ -69,6 +69,7 @@ thermolog_add_test(uplink_tests
 if(THERMOLOG_BUILD_BACKEND)
     thermolog_add_test(backend_tests
         SOURCES
+            unit/backend/fault_engine_test.cpp
             unit/backend/ingestion_pipeline_test.cpp
             unit/backend/sqlite_repository_test.cpp
         LIBS thermolog::backend_core)

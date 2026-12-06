@@ -7,6 +7,7 @@ add_library(thermolog_backend_core STATIC
     src/database/schema.cpp
     src/database/sqlite.cpp
     src/database/sqlite_repository.cpp
+    src/fault_detection/fault_engine.cpp
     src/ingestion/ingestion_pipeline.cpp
     src/util/log.cpp
 )
