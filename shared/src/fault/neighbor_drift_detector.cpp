@@ -108,6 +108,41 @@ bool NeighborDriftDetector::process(const AcquisitionFrame& frame, DetectionResu
         ev.deviation_celsius = deviation_mc / 1000.0;
     }
 
+    // Pass 1b: contaminated references. When at least half of a candidate's
+    // valid neighbours are themselves candidates deviating the other way, the
+    // median is more likely pulled by those neighbours than the candidate is
+    // wrong (e.g. a healthy sensor between two drifting ones, or a corner
+    // whose two-point median contains one large fault). The frame is then
+    // treated like an insufficient reference: counters hold, nothing is blamed.
+    std::uint16_t contaminated = 0;
+    for (std::size_t ch = 0; ch < kChannelCount; ++ch) {
+        const ChannelDetectionConfig& cfg = config_.channels[ch];
+        const ChannelEvaluation& ev = out.channels[ch];
+        if (ev.outcome != ChannelEvaluation::Outcome::Evaluated ||
+            !(std::fabs(ev.deviation_celsius) > cfg.drift_threshold_celsius)) {
+            continue;
+        }
+        std::uint32_t opposing = 0;
+        for (std::uint8_t i = 0; i < cfg.neighbor_count; ++i) {
+            const std::uint8_t n = cfg.neighbors[i];
+            const ChannelEvaluation& nb = out.channels[n];
+            if (nb.outcome == ChannelEvaluation::Outcome::Evaluated && (faulted & (1U << n)) == 0 &&
+                std::fabs(nb.deviation_celsius) > config_.channels[n].drift_threshold_celsius &&
+                nb.deviation_celsius * ev.deviation_celsius < 0.0) {
+                ++opposing;
+            }
+        }
+        if (opposing > 0 && 2 * opposing >= ev.valid_neighbors) {
+            contaminated = static_cast<std::uint16_t>(contaminated | (1U << ch));
+        }
+    }
+    for (std::size_t ch = 0; ch < kChannelCount; ++ch) {
+        if ((contaminated & (1U << ch)) != 0) {
+            out.channels[ch].outcome = ChannelEvaluation::Outcome::ContaminatedReference;
+            ++insufficient_[ch];
+        }
+    }
+
     // Pass 2: advance the state machines.
     for (std::size_t ch = 0; ch < kChannelCount; ++ch) {
         const ChannelDetectionConfig& cfg = config_.channels[ch];

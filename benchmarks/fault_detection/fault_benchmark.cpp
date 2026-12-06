@@ -417,9 +417,10 @@ std::string utc_now_iso() {
 }
 
 void usage() {
-    std::cerr << "usage: thermolog-fault-bench [--runs N] [--seed-set calibration|acceptance]\n"
-                 "                             [--config fault_detection.json] [--output FILE]\n"
-                 "                             [--git-sha SHA]\n";
+    std::cerr
+        << "usage: thermolog-fault-bench [--runs N] [--seed-set calibration|acceptance|holdout]\n"
+           "                             [--config fault_detection.json] [--output FILE]\n"
+           "                             [--git-sha SHA]\n";
 }
 
 }  // namespace
@@ -454,12 +455,17 @@ int main(int argc, char** argv) {
             return arg == "--help" || arg == "-h" ? 0 : 2;
         }
     }
-    if ((seed_set != "calibration" && seed_set != "acceptance") || runs <= 0 || runs > 1000) {
+    if ((seed_set != "calibration" && seed_set != "acceptance" && seed_set != "holdout") ||
+        runs <= 0 || runs > 1000) {
         usage();
         return 2;
     }
-    // Disjoint seed ranges: calibration 1001.., acceptance 2001..
-    const std::uint64_t seed_base = seed_set == "calibration" ? 1000 : 2000;
+    // Disjoint seed ranges: calibration 1001.., acceptance 2001.., holdout 3001..
+    // The holdout set was added after acceptance seeds 2009/2019 exposed a
+    // detector defect; it evaluates the corrected detector on unseen seeds.
+    const std::uint64_t seed_base = seed_set == "calibration"  ? 1000
+                                    : seed_set == "acceptance" ? 2000
+                                                               : 3000;
 
     FaultDetectionConfig detection = FaultDetectionConfig::default_grid();
     if (!config_path.empty()) {

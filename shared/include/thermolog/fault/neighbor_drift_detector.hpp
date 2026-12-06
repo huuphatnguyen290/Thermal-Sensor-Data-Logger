@@ -15,6 +15,7 @@ struct ChannelEvaluation {
         Disabled,               // Detection switched off for this channel.
         SensorInvalid,          // The channel itself has no usable reading.
         InsufficientNeighbors,  // Too few valid, healthy neighbours for a reference.
+        ContaminatedReference,  // Most neighbours deviate the opposite way (see process()).
     };
 
     Outcome outcome = Outcome::Disabled;
@@ -66,6 +67,8 @@ public:
     std::uint64_t next_sequence() const { return next_sequence_; }
     const FaultStateMachine& machine(std::size_t channel) const { return machines_.at(channel); }
     const FaultDetectionConfig& config() const { return config_; }
+    // Frames on which `channel` could not be judged: too few neighbours or a
+    // contaminated reference.
     std::uint64_t insufficient_reference_frames(std::size_t channel) const {
         return insufficient_.at(channel);
     }
