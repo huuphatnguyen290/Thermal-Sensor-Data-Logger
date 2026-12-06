@@ -1,0 +1,15 @@
+# Portable protocol and device-logic library shared by the ESP32 firmware, the
+# simulator and the backend. Must stay free of OS-specific APIs and exceptions
+# so the same sources compile under ESP-IDF (see firmware/components/thermolog_shared).
+
+add_library(thermolog_shared STATIC
+    src/protocol/crc32c.cpp
+    src/protocol/enum_names.cpp
+    src/protocol/record_codec.cpp
+)
+add_library(thermolog::shared ALIAS thermolog_shared)
+
+target_include_directories(thermolog_shared PUBLIC
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>)
+target_compile_features(thermolog_shared PUBLIC cxx_std_17)
+target_link_libraries(thermolog_shared PRIVATE thermolog::compiler_options)
