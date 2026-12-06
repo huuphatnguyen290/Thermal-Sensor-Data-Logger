@@ -9,9 +9,12 @@
 namespace thermolog::backend {
 
 IngestionPipeline::IngestionPipeline(IngestionConfig config, IAckPublisher& acks)
-    : config_(std::move(config)), acks_(acks), queue_(config_.queue_capacity) {}
+    : config_(std::move(config)), acks_(acks), queue_(config_.queue_capacity) {
+}
 
-IngestionPipeline::~IngestionPipeline() { stop(); }
+IngestionPipeline::~IngestionPipeline() {
+    stop();
+}
 
 void IngestionPipeline::start() {
     if (running_.exchange(true)) {
@@ -20,6 +23,9 @@ void IngestionPipeline::start() {
     // The repository is opened here, on the caller's thread, so schema or
     // open errors surface immediately; afterwards only the writer touches it.
     repository_ = std::make_unique<SqliteRepository>(config_.database_path, config_.database);
+    if (config_.fault_detection) {
+        fault_engine_ = std::make_unique<FaultEngine>(repository_->database(), config_.faults);
+    }
     writer_ = std::thread([this] { run(); });
 }
 
@@ -34,7 +40,8 @@ void IngestionPipeline::stop() {
     repository_.reset();
 }
 
-bool IngestionPipeline::submit(std::string device_id_from_topic, std::vector<std::uint8_t> payload) {
+bool IngestionPipeline::submit(std::string device_id_from_topic,
+                               std::vector<std::uint8_t> payload) {
     metrics_.messages_received.fetch_add(1, std::memory_order_relaxed);
     Message m{std::move(device_id_from_topic), std::move(payload), now_utc_us()};
     if (!queue_.try_push(std::move(m))) {
@@ -45,11 +52,79 @@ bool IngestionPipeline::submit(std::string device_id_from_topic, std::vector<std
 }
 
 void IngestionPipeline::run() {
+    // Catch up on frames committed before a restart but not yet evaluated.
+    evaluate_pending_faults();
     while (!queue_.closed_and_empty()) {
         auto messages = queue_.pop_batch(config_.max_messages_per_transaction,
                                          std::chrono::milliseconds(200), config_.gather_window);
         if (!messages.empty()) {
             process(messages);
+        } else if (fault_retry_pending_) {
+            evaluate_pending_faults();
+        }
+    }
+}
+
+void IngestionPipeline::evaluate_pending_faults() {
+    if (!fault_engine_) {
+        return;
+    }
+    const std::uint64_t before = fault_engine_->stats().frames_evaluated;
+    std::vector<FaultEvent> events;
+    try {
+        events = fault_engine_->process_pending(now_utc_us());
+        fault_retry_pending_ = false;
+    } catch (const SqliteError& e) {
+        fault_retry_pending_ = true;
+        metrics_.fault_evaluation_failures.fetch_add(1, std::memory_order_relaxed);
+        log_error("fault_evaluation_failed", {{"error", e.what()}});
+    }
+    metrics_.frames_evaluated.fetch_add(fault_engine_->stats().frames_evaluated - before,
+                                        std::memory_order_relaxed);
+    publish_fault_events(events);
+}
+
+void IngestionPipeline::evaluate_faults(
+    const std::vector<std::pair<std::string, std::uint64_t>>& boots) {
+    if (!fault_engine_) {
+        return;
+    }
+    const std::uint64_t before = fault_engine_->stats().frames_evaluated;
+    std::vector<FaultEvent> events;
+    for (const auto& [device, boot] : boots) {
+        try {
+            auto boot_events = fault_engine_->process_boot(device, boot, now_utc_us());
+            for (auto& e : boot_events) {
+                events.push_back(std::move(e));
+            }
+        } catch (const SqliteError& e) {
+            // The detector cursor did not move; the frames are evaluated on
+            // the next attempt. Data and acknowledgments are unaffected.
+            fault_retry_pending_ = true;
+            metrics_.fault_evaluation_failures.fetch_add(1, std::memory_order_relaxed);
+            log_error("fault_evaluation_failed", {{"device", device}, {"error", e.what()}});
+        }
+    }
+    metrics_.frames_evaluated.fetch_add(fault_engine_->stats().frames_evaluated - before,
+                                        std::memory_order_relaxed);
+    publish_fault_events(events);
+}
+
+void IngestionPipeline::publish_fault_events(const std::vector<FaultEvent>& events) {
+    for (const FaultEvent& e : events) {
+        if (e.transition == Transition::FaultDetected) {
+            metrics_.faults_detected.fetch_add(1, std::memory_order_relaxed);
+        } else {
+            metrics_.faults_resolved.fetch_add(1, std::memory_order_relaxed);
+        }
+        log(e.historical ? LogLevel::Info : LogLevel::Warn, to_string(e.transition),
+            {{"fault_id", e.fault_id},
+             {"channel", static_cast<int>(e.channel)},
+             {"type", to_string(e.incident.fault_class)},
+             {"deviation_c", e.incident.deviation_at_detection_celsius},
+             {"historical", e.historical}});
+        if (fault_publisher_ != nullptr) {
+            fault_publisher_->publish_fault(e);
         }
     }
 }
@@ -70,8 +145,8 @@ void IngestionPipeline::process(std::vector<Message>& messages) {
         if (batch.device_id != m.device_id) {
             // A device may only publish into its own topic.
             metrics_.topic_mismatches.fetch_add(1, std::memory_order_relaxed);
-            log_warn("batch_topic_mismatch", {{"topic_device", m.device_id},
-                                              {"payload_device", batch.device_id}});
+            log_warn("batch_topic_mismatch",
+                     {{"topic_device", m.device_id}, {"payload_device", batch.device_id}});
             continue;
         }
         batches.push_back(std::move(batch));
@@ -134,6 +209,14 @@ void IngestionPipeline::process(std::vector<Message>& messages) {
             metrics_.ack_publish_failures.fetch_add(1, std::memory_order_relaxed);
         }
     }
+    // Fault evaluation runs after the acknowledgments went out.
+    std::vector<std::pair<std::string, std::uint64_t>> boots;
+    boots.reserve(boundaries.size());
+    for (const auto& entry : boundaries) {
+        boots.push_back(entry.first);
+    }
+    evaluate_faults(boots);
+
     log(LogLevel::Debug, "tx_committed",
         {{"batches", static_cast<std::uint64_t>(results.size())},
          {"frames", frames},

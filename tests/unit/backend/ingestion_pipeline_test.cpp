@@ -1,12 +1,14 @@
-#include <gtest/gtest.h>
+#include "thermolog/backend/ingestion_pipeline.hpp"
 
 #include <mutex>
 #include <vector>
 
+#include <gtest/gtest.h>
+
+#include "thermolog/backend/log.hpp"
+
 #include "support/frames.hpp"
 #include "support/temp_dir.hpp"
-#include "thermolog/backend/ingestion_pipeline.hpp"
-#include "thermolog/backend/log.hpp"
 
 namespace thermolog::backend {
 namespace {
@@ -99,7 +101,8 @@ TEST_F(PipelineTest, RejectsCorruptPayloadsAndForeignTopics) {
     auto corrupt = encode("dev-a", 0, 5);
     corrupt[30] ^= 0xFF;
     ASSERT_TRUE(pipeline.submit("dev-a", corrupt));
-    ASSERT_TRUE(pipeline.submit("dev-b", encode("dev-a", 0, 5)));  // published into another device's topic
+    ASSERT_TRUE(
+        pipeline.submit("dev-b", encode("dev-a", 0, 5)));  // published into another device's topic
     pipeline.stop();
     EXPECT_EQ(pipeline.metrics().decode_errors.load(), 1U);
     EXPECT_EQ(pipeline.metrics().topic_mismatches.load(), 1U);
@@ -113,8 +116,9 @@ TEST_F(PipelineTest, FailedTransactionIsNeverAcknowledged) {
     pipeline.start();
     {
         Database side(cfg.database_path);
-        side.exec("CREATE TRIGGER reject_all BEFORE INSERT ON frames "
-                  "BEGIN SELECT RAISE(ABORT, 'disk full (injected)'); END");
+        side.exec(
+            "CREATE TRIGGER reject_all BEFORE INSERT ON frames "
+            "BEGIN SELECT RAISE(ABORT, 'disk full (injected)'); END");
     }
     ASSERT_TRUE(pipeline.submit("dev-a", encode("dev-a", 0, 10)));
     pipeline.stop();
@@ -132,6 +136,48 @@ TEST_F(PipelineTest, RefusesInputBeyondQueueCapacity) {
     EXPECT_TRUE(pipeline.submit("dev-a", {2}));
     EXPECT_FALSE(pipeline.submit("dev-a", {3}));
     EXPECT_EQ(pipeline.metrics().messages_rejected_full.load(), 1U);
+}
+
+class RecordingFaults final : public IFaultPublisher {
+public:
+    void publish_fault(const FaultEvent& event) override { events.push_back(event); }
+    std::vector<FaultEvent> events;  // Called on the writer thread only.
+};
+
+TEST_F(PipelineTest, EvaluatesDriftAfterCommitAndPublishesTransitions) {
+    std::vector<std::uint8_t> buf(batch_overhead(5) + 100 * kMaxRecordSize);
+    BatchEncoder enc(buf.data(), buf.size(), "dev-f", kBoot);
+    for (std::uint64_t s = 0; s < 100; ++s) {
+        AcquisitionFrame f = make_frame(s);
+        f.temperatures_mc[5] += 3'000;
+        ASSERT_TRUE(enc.add(Record::of(f)));
+    }
+    buf.resize(enc.finish());
+
+    const auto cfg = config();
+    RecordingFaults faults;
+    {
+        IngestionPipeline pipeline(cfg, acks_);
+        pipeline.set_fault_publisher(&faults);
+        pipeline.start();
+        ASSERT_TRUE(pipeline.submit("dev-f", buf));
+        ASSERT_TRUE(pipeline.submit("dev-f", buf));  // Duplicate delivery.
+        pipeline.stop();
+        EXPECT_EQ(pipeline.metrics().frames_evaluated.load(), 100U);
+        EXPECT_EQ(pipeline.metrics().faults_detected.load(), 1U);
+    }
+    ASSERT_EQ(faults.events.size(), 1U);
+    EXPECT_EQ(faults.events[0].channel, 5);
+    EXPECT_EQ(faults.events[0].transition, Transition::FaultDetected);
+    EXPECT_EQ(count(cfg.database_path, "SELECT COUNT(*) FROM sensor_faults"), 1);
+
+    // A restarted service has nothing left to evaluate.
+    RecordingFaults after_restart;
+    IngestionPipeline restarted(cfg, acks_);
+    restarted.set_fault_publisher(&after_restart);
+    restarted.start();
+    restarted.stop();
+    EXPECT_TRUE(after_restart.events.empty());
 }
 
 }  // namespace
