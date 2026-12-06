@@ -50,6 +50,33 @@ struct SegmentInfo {
     bool has_records = false;
 };
 
+// Position of the next entry to read: a segment index and a byte offset
+// within that segment. Invalid cursors start at the oldest unacknowledged record.
+struct ReplayCursor {
+    std::uint64_t segment_index = 0;
+    std::uint64_t offset = 0;
+    bool valid = false;
+};
+
+// A record read back from the journal, with its original encoding so it can
+// be published verbatim (the stored CRCs travel end to end).
+struct StoredRecord {
+    std::uint64_t boot_id = 0;
+    Record record;
+    std::uint8_t raw[kMaxRecordSize] = {};
+    std::size_t raw_length = 0;
+};
+
+// Unacknowledged backlog. `pending_sequences` counts sequence numbers (frames
+// plus reported gaps) not yet covered by an acknowledgment.
+struct PendingSummary {
+    std::uint64_t pending_sequences = 0;
+    std::uint64_t pending_records = 0;  // Upper bound: records in partially acked segments count fully.
+    bool has_pending = false;
+    std::uint64_t oldest_boot_id = 0;
+    std::uint64_t oldest_sequence = 0;
+};
+
 struct JournalStats {
     std::uint64_t capacity_bytes = 0;
     std::uint64_t used_bytes = 0;  // Durable segment bytes + buffered bytes.
@@ -64,6 +91,9 @@ struct JournalStats {
     std::uint64_t recovered_tail_bytes = 0;   // Torn bytes truncated at open().
     std::uint64_t corrupt_bytes_skipped = 0;  // Unreadable bytes inside segments.
     std::uint32_t buffered_records = 0;
+    std::uint64_t segments_reclaimed = 0;
+    std::uint64_t checkpoint_writes = 0;
+    std::uint64_t checkpoint_failures = 0;
 };
 
 // Durable, append-only, segmented store-and-forward spool for one device.
@@ -91,6 +121,22 @@ public:
     // readers only after a successful flush (durable before transmit).
     bool flush();
 
+    // Reads up to `max_records` durable, unacknowledged records starting at
+    // `cursor`, all belonging to one boot (a batch never mixes boots). The
+    // cursor advances past what was returned. Returns the number appended
+    // to `out`; 0 means nothing pending beyond the cursor.
+    std::size_t read_unacknowledged(ReplayCursor& cursor, std::size_t max_records,
+                                    std::vector<StoredRecord>& out);
+
+    // Applies a cumulative backend acknowledgment: every sequence below
+    // `next_expected_sequence` of `boot_id` is durably stored in the backend.
+    // Never moves backwards. Fully acknowledged, inactive segments are
+    // deleted and the checkpoint is persisted. Returns true if it advanced.
+    bool acknowledge(std::uint64_t boot_id, std::uint64_t next_expected_sequence);
+
+    std::uint64_t acknowledged_through(std::uint64_t boot_id) const;
+    PendingSummary pending() const;
+
     JournalStats stats() const;
     std::vector<SegmentInfo> segments() const;
     const JournalConfig& config() const { return config_; }
@@ -99,7 +145,6 @@ private:
     struct ActiveSegment {
         fs::File file;
         std::uint64_t index = 0;
-        std::size_t segment_slot = 0;  // Position in segments_.
         bool broken = false;
     };
 
@@ -110,6 +155,11 @@ private:
     }
 
     bool scan_segment(std::uint64_t index, std::string& error);
+    SegmentInfo* find_segment(std::uint64_t index);
+    std::uint64_t acked_locked(std::uint64_t boot_id) const;
+    void load_checkpoint();
+    void persist_checkpoint();
+    void reclaim_acknowledged();
     bool open_new_segment();
     bool flush_locked();
     AppendStatus append_encoded_locked(const std::uint8_t* record, std::size_t length,
@@ -134,6 +184,9 @@ private:
 
     std::uint64_t expected_next_sequence_ = 0;
     GapReason pending_gap_reason_ = GapReason::QueueOverflow;
+
+    std::map<std::uint64_t, std::uint64_t> acked_;  // boot id -> next expected sequence
+    std::uint64_t checkpoint_generation_ = 0;
 
     JournalStats stats_;
 };

@@ -75,6 +75,8 @@ bool PersistentJournal::open(std::string& error) {
         }
     }
     next_segment_index_ = indices.empty() ? 1 : indices.back() + 1;
+    load_checkpoint();
+    reclaim_acknowledged();
 
     // Reopening within the same boot (e.g. after a storage remount) continues
     // the sequence; a new boot starts at 0.
@@ -183,7 +185,6 @@ bool PersistentJournal::open_new_segment() {
 
     active_.file = std::move(file);
     active_.index = index;
-    active_.segment_slot = segments_.size() - 1;
     active_.broken = false;
     has_active_ = true;
     return true;
@@ -236,7 +237,7 @@ AppendStatus PersistentJournal::append_encoded_locked(const std::uint8_t* raw, s
     // this record as well.
     const bool active_usable = has_active_ && !active_.broken;
     const std::uint64_t current_size =
-        active_usable ? segments_[active_.segment_slot].durable_bytes : kSegmentHeaderSize;
+        active_usable ? find_segment(active_.index)->durable_bytes : kSegmentHeaderSize;
     const bool rotate =
         current_size + write_buffer_.size() + needed > config_.segment_max_bytes &&
         (active_usable || !write_buffer_.empty());
@@ -315,7 +316,7 @@ bool PersistentJournal::flush_locked() {
         active_.file.close();
         return false;
     }
-    SegmentInfo& seg = segments_[active_.segment_slot];
+    SegmentInfo& seg = *find_segment(active_.index);
     seg.durable_bytes += write_buffer_.size();
     if (!seg.has_records) {
         seg.first_sequence = buffered_first_sequence_;
@@ -327,6 +328,200 @@ bool PersistentJournal::flush_locked() {
     buffered_records_ = 0;
     ++stats_.flushes;
     return true;
+}
+
+SegmentInfo* PersistentJournal::find_segment(std::uint64_t index) {
+    for (auto& seg : segments_) {
+        if (seg.index == index) {
+            return &seg;
+        }
+    }
+    return nullptr;
+}
+
+std::uint64_t PersistentJournal::acked_locked(std::uint64_t boot_id) const {
+    const auto it = acked_.find(boot_id);
+    return it == acked_.end() ? 0 : it->second;
+}
+
+std::uint64_t PersistentJournal::acknowledged_through(std::uint64_t boot_id) const {
+    std::lock_guard<std::mutex> lock(mutex_);
+    return acked_locked(boot_id);
+}
+
+std::size_t PersistentJournal::read_unacknowledged(ReplayCursor& cursor, std::size_t max_records,
+                                                   std::vector<StoredRecord>& out) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (!open_ || max_records == 0) {
+        return 0;
+    }
+    std::size_t added = 0;
+    std::uint64_t batch_boot = 0;
+    for (const SegmentInfo& seg : segments_) {
+        if (cursor.valid && seg.index < cursor.segment_index) {
+            continue;
+        }
+        if (added > 0 && seg.boot_id != batch_boot) {
+            break;  // One boot per batch.
+        }
+        std::uint64_t start = kSegmentHeaderSize;
+        if (cursor.valid && seg.index == cursor.segment_index) {
+            start = std::max<std::uint64_t>(cursor.offset, kSegmentHeaderSize);
+        }
+        const std::uint64_t acked = acked_locked(seg.boot_id);
+        if (start >= seg.durable_bytes || !seg.has_records || seg.end_sequence <= acked) {
+            cursor = {seg.index, seg.durable_bytes, true};
+            continue;
+        }
+        fs::File file(segment_path(seg.index), "rb");
+        if (!file) {
+            ++stats_.io_errors;
+            break;
+        }
+        SegmentScanner scanner(file.get(), start, seg.durable_bytes);
+        StoredRecord stored;
+        std::uint64_t offset = 0;
+        bool batch_full = false;
+        while (true) {
+            const auto step =
+                scanner.next(stored.record, stored.raw, stored.raw_length, offset);
+            if (step != SegmentScanner::Step::Record) {
+                if (step == SegmentScanner::Step::Error) {
+                    ++stats_.io_errors;
+                }
+                break;
+            }
+            cursor = {seg.index, scanner.valid_end(), true};
+            if (stored.record.end_sequence() <= acked) {
+                continue;
+            }
+            stored.boot_id = seg.boot_id;
+            out.push_back(stored);
+            batch_boot = seg.boot_id;
+            if (++added == max_records) {
+                batch_full = true;
+                break;
+            }
+        }
+        if (batch_full) {
+            break;
+        }
+        cursor = {seg.index, seg.durable_bytes, true};
+    }
+    return added;
+}
+
+bool PersistentJournal::acknowledge(std::uint64_t boot_id, std::uint64_t next_expected_sequence) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (!open_) {
+        return false;
+    }
+    bool known = boot_id == config_.boot_id;
+    for (const auto& seg : segments_) {
+        known = known || seg.boot_id == boot_id;
+    }
+    // Ignore acknowledgments for boots this journal holds nothing for, and
+    // anything that would move backwards (duplicates, reordering).
+    if (!known || next_expected_sequence <= acked_locked(boot_id)) {
+        return false;
+    }
+    acked_[boot_id] = next_expected_sequence;
+    reclaim_acknowledged();
+    persist_checkpoint();
+    return true;
+}
+
+void PersistentJournal::reclaim_acknowledged() {
+    for (auto it = segments_.begin(); it != segments_.end();) {
+        const bool is_active = has_active_ && it->index == active_.index;
+        const bool fully_acked = !it->has_records || it->end_sequence <= acked_locked(it->boot_id);
+        if (!is_active && fully_acked) {
+            if (fs::remove_file(segment_path(it->index))) {
+                ++stats_.segments_reclaimed;
+                it = segments_.erase(it);
+                continue;
+            }
+            ++stats_.io_errors;
+        }
+        ++it;
+    }
+    // Forget acknowledgments of boots that no longer have any segment.
+    for (auto it = acked_.begin(); it != acked_.end();) {
+        const bool present =
+            it->first == config_.boot_id ||
+            std::any_of(segments_.begin(), segments_.end(),
+                        [&](const SegmentInfo& seg) { return seg.boot_id == it->first; });
+        it = present ? std::next(it) : acked_.erase(it);
+    }
+}
+
+void PersistentJournal::load_checkpoint() {
+    acked_.clear();
+    checkpoint_generation_ = 0;
+    for (const char* name : {"ckpt-a.bin", "ckpt-b.bin"}) {
+        std::vector<std::uint8_t> bytes;
+        Checkpoint cp;
+        if (!fs::read_file(fs::join(meta_dir(), name), bytes) ||
+            decode_checkpoint(bytes.data(), bytes.size(), cp) != DecodeError::None) {
+            continue;  // Missing or torn slot; the other slot is still valid.
+        }
+        if (cp.generation >= checkpoint_generation_) {
+            checkpoint_generation_ = cp.generation;
+            acked_.clear();
+            for (const auto& boot : cp.boots) {
+                acked_[boot.boot_id] = boot.next_expected_sequence;
+            }
+        }
+    }
+}
+
+void PersistentJournal::persist_checkpoint() {
+    // Two slots written alternately: a torn write can only damage the slot
+    // being written, never the previous checkpoint. FATFS cannot atomically
+    // rename over an existing file, so this avoids relying on rename.
+    Checkpoint cp;
+    cp.generation = ++checkpoint_generation_;
+    for (const auto& [boot, next] : acked_) {
+        cp.boots.push_back({boot, next});
+    }
+    const auto bytes = encode_checkpoint(cp);
+    const char* name = (cp.generation % 2 == 1) ? "ckpt-a.bin" : "ckpt-b.bin";
+    if (fs::write_file_durable(fs::join(meta_dir(), name), bytes.data(), bytes.size())) {
+        ++stats_.checkpoint_writes;
+    } else {
+        // Losing a checkpoint only causes re-sending already acknowledged
+        // frames after a restart; the backend deduplicates them.
+        ++stats_.checkpoint_failures;
+    }
+}
+
+PendingSummary PersistentJournal::pending() const {
+    std::lock_guard<std::mutex> lock(mutex_);
+    PendingSummary summary;
+    auto account = [&](std::uint64_t boot, std::uint64_t first, std::uint64_t end,
+                       std::uint64_t records) {
+        const std::uint64_t start = std::max(first, acked_locked(boot));
+        if (end <= start) {
+            return;
+        }
+        if (!summary.has_pending) {
+            summary.has_pending = true;
+            summary.oldest_boot_id = boot;
+            summary.oldest_sequence = start;
+        }
+        summary.pending_sequences += end - start;
+        summary.pending_records += records;
+    };
+    for (const auto& seg : segments_) {
+        if (seg.has_records) {
+            account(seg.boot_id, seg.first_sequence, seg.end_sequence, seg.records);
+        }
+    }
+    if (buffered_records_ > 0) {
+        account(config_.boot_id, buffered_first_sequence_, buffered_end_sequence_,
+                buffered_records_);
+    }
+    return summary;
 }
 
 JournalStats PersistentJournal::stats() const {

@@ -194,5 +194,172 @@ TEST(PersistentJournal, SegmentWithTornHeaderIsDiscarded) {
     EXPECT_EQ(journal.segments().at(0).index, 4U);
 }
 
+// Drains every unacknowledged record from a fresh cursor.
+std::vector<StoredRecord> drain(PersistentJournal& journal, std::size_t batch = 7) {
+    std::vector<StoredRecord> all;
+    ReplayCursor cursor;
+    while (journal.read_unacknowledged(cursor, batch, all) > 0) {
+    }
+    return all;
+}
+
+TEST(PersistentJournal, ReplaysDurableRecordsInOrderAcrossSegments) {
+    TempDir dir;
+    PersistentJournal journal(config_for(dir));
+    std::string error;
+    ASSERT_TRUE(journal.open(error)) << error;
+    for (std::uint64_t s = 0; s < 45; ++s) {
+        ASSERT_EQ(journal.append(Record::of(make_frame(s))), AppendStatus::Ok);
+    }
+    // Records still in the write buffer are not yet durable, so not replayable.
+    EXPECT_EQ(drain(journal).size(), 45U - journal.stats().buffered_records);
+    ASSERT_TRUE(journal.flush());
+    const auto records = drain(journal);
+    ASSERT_EQ(records.size(), 45U);
+    for (std::uint64_t s = 0; s < 45; ++s) {
+        EXPECT_EQ(records[s].record.frame, make_frame(s));
+        EXPECT_EQ(records[s].boot_id, 0xB007U);
+        // The raw bytes are the original encoding and decode to the same frame.
+        Record decoded;
+        ASSERT_EQ(decode_record(records[s].raw, records[s].raw_length, decoded).error,
+                  DecodeError::None);
+        EXPECT_EQ(decoded.frame, records[s].record.frame);
+    }
+}
+
+TEST(PersistentJournal, AcknowledgmentReclaimsSegmentsAndSkipsAckedRecords) {
+    TempDir dir;
+    PersistentJournal journal(config_for(dir));
+    std::string error;
+    ASSERT_TRUE(journal.open(error)) << error;
+    for (std::uint64_t s = 0; s < 45; ++s) {
+        ASSERT_EQ(journal.append(Record::of(make_frame(s))), AppendStatus::Ok);
+    }
+    ASSERT_TRUE(journal.flush());
+    ASSERT_EQ(journal.segments().size(), 3U);
+
+    // Backend committed 0..24: segment 1 (0..19) is reclaimed, segment 2 is
+    // partially acknowledged.
+    EXPECT_TRUE(journal.acknowledge(0xB007, 25));
+    EXPECT_EQ(journal.segments().size(), 2U);
+    EXPECT_EQ(journal.stats().segments_reclaimed, 1U);
+    const auto rest = drain(journal);
+    ASSERT_EQ(rest.size(), 20U);
+    EXPECT_EQ(rest.front().record.frame.sequence, 25U);
+
+    const auto pending = journal.pending();
+    EXPECT_TRUE(pending.has_pending);
+    EXPECT_EQ(pending.oldest_sequence, 25U);
+    EXPECT_EQ(pending.pending_sequences, 20U);
+
+    // Stale, duplicate and unknown-boot acks are ignored.
+    EXPECT_FALSE(journal.acknowledge(0xB007, 10));
+    EXPECT_FALSE(journal.acknowledge(0xB007, 25));
+    EXPECT_FALSE(journal.acknowledge(0xDEAD, 1000));
+
+    // The active segment is never deleted, even when fully acknowledged.
+    EXPECT_TRUE(journal.acknowledge(0xB007, 45));
+    EXPECT_EQ(journal.segments().size(), 1U);
+    EXPECT_FALSE(journal.pending().has_pending);
+    EXPECT_TRUE(drain(journal).empty());
+}
+
+TEST(PersistentJournal, CheckpointSurvivesRestartAndNewBootReplaysOldBootFirst) {
+    TempDir dir;
+    {
+        PersistentJournal journal(config_for(dir, 0xAAAA));
+        std::string error;
+        ASSERT_TRUE(journal.open(error)) << error;
+        for (std::uint64_t s = 0; s < 30; ++s) {
+            ASSERT_EQ(journal.append(Record::of(make_frame(s))), AppendStatus::Ok);
+        }
+        ASSERT_TRUE(journal.flush());
+        ASSERT_TRUE(journal.acknowledge(0xAAAA, 12));
+    }
+    // Device reboots with a new boot id and keeps acquiring.
+    PersistentJournal journal(config_for(dir, 0xBBBB));
+    std::string error;
+    ASSERT_TRUE(journal.open(error)) << error;
+    EXPECT_EQ(journal.acknowledged_through(0xAAAA), 12U);
+    for (std::uint64_t s = 0; s < 5; ++s) {
+        ASSERT_EQ(journal.append(Record::of(make_frame(s))), AppendStatus::Ok);
+    }
+    ASSERT_TRUE(journal.flush());
+
+    ReplayCursor cursor;
+    std::vector<StoredRecord> batch;
+    // First batch: remaining frames of the old boot only (12..29), never mixed.
+    ASSERT_EQ(journal.read_unacknowledged(cursor, 100, batch), 18U);
+    for (const auto& r : batch) {
+        EXPECT_EQ(r.boot_id, 0xAAAAU);
+    }
+    EXPECT_EQ(batch.front().record.frame.sequence, 12U);
+    batch.clear();
+    ASSERT_EQ(journal.read_unacknowledged(cursor, 100, batch), 5U);
+    EXPECT_EQ(batch.front().boot_id, 0xBBBBU);
+
+    // Acknowledging the old boot completely reclaims its segments and drops
+    // it from the checkpoint.
+    ASSERT_TRUE(journal.acknowledge(0xAAAA, 30));
+    for (const auto& seg : journal.segments()) {
+        EXPECT_EQ(seg.boot_id, 0xBBBBU);
+    }
+}
+
+TEST(PersistentJournal, TornCheckpointSlotFallsBackToPreviousGeneration) {
+    TempDir dir;
+    const auto cfg = config_for(dir);
+    {
+        PersistentJournal journal(cfg);
+        std::string error;
+        ASSERT_TRUE(journal.open(error)) << error;
+        for (std::uint64_t s = 0; s < 10; ++s) {
+            ASSERT_EQ(journal.append(Record::of(make_frame(s))), AppendStatus::Ok);
+        }
+        ASSERT_TRUE(journal.flush());
+        ASSERT_TRUE(journal.acknowledge(cfg.boot_id, 4));  // generation 1 -> slot a
+        ASSERT_TRUE(journal.acknowledge(cfg.boot_id, 7));  // generation 2 -> slot b
+    }
+    // Power lost while slot b was being rewritten.
+    std::filesystem::resize_file(cfg.root + "/meta/ckpt-b.bin", 9);
+    PersistentJournal journal(cfg);
+    std::string error;
+    ASSERT_TRUE(journal.open(error)) << error;
+    // Falls back to generation 1: frames 4..6 are re-sent (safe duplicates),
+    // nothing unacknowledged is skipped.
+    EXPECT_EQ(journal.acknowledged_through(cfg.boot_id), 4U);
+}
+
+TEST(PersistentJournal, StorageFullRecoversAfterAcknowledgmentWithStorageFullGap) {
+    TempDir dir;
+    auto cfg = config_for(dir);
+    cfg.segment_max_bytes = kSegmentHeaderSize + 4 * kFrameEntry;
+    cfg.capacity_bytes = 3 * (kSegmentHeaderSize + 4 * kFrameEntry);
+    cfg.flush_every_records = 1;
+    PersistentJournal journal(cfg);
+    std::string error;
+    ASSERT_TRUE(journal.open(error)) << error;
+    std::uint64_t seq = 0;
+    while (journal.append(Record::of(make_frame(seq))) == AppendStatus::Ok) {
+        ++seq;
+    }
+    const std::uint64_t stored = seq;  // first refused sequence
+    EXPECT_GT(stored, 8U);
+    EXPECT_EQ(journal.append(Record::of(make_frame(seq + 1))), AppendStatus::StorageFull);
+
+    // Backend catches up; space is reclaimed and appends resume.
+    ASSERT_TRUE(journal.acknowledge(cfg.boot_id, stored));
+    ASSERT_EQ(journal.append(Record::of(make_frame(seq + 2))), AppendStatus::Ok);
+    ASSERT_TRUE(journal.flush());
+
+    const auto records = drain(journal);
+    ASSERT_EQ(records.size(), 2U);
+    ASSERT_EQ(records[0].record.type, RecordType::Gap);
+    EXPECT_EQ(records[0].record.gap.first_sequence, stored);
+    EXPECT_EQ(records[0].record.gap.count, 2U);
+    EXPECT_EQ(records[0].record.gap.reason, GapReason::StorageFull);
+    EXPECT_EQ(records[1].record.frame.sequence, seq + 2);
+}
+
 }  // namespace
 }  // namespace thermolog
