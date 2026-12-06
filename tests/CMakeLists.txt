@@ -43,3 +43,8 @@ thermolog_add_test(acquisition_tests
         unit/acquisition/deadline_scheduler_test.cpp
         unit/acquisition/frame_assembler_test.cpp
     LIBS thermolog::shared Threads::Threads)
+
+thermolog_add_test(timing_tests
+    SOURCES
+        unit/timing/clock_sync_model_test.cpp
+    LIBS thermolog::shared)
