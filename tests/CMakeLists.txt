@@ -44,6 +44,11 @@ thermolog_add_test(acquisition_tests
         unit/acquisition/frame_assembler_test.cpp
     LIBS thermolog::shared Threads::Threads)
 
+thermolog_add_test(fault_tests
+    SOURCES
+        unit/fault/neighbor_drift_detector_test.cpp
+    LIBS thermolog::shared)
+
 thermolog_add_test(timing_tests
     SOURCES
         unit/timing/clock_sync_model_test.cpp

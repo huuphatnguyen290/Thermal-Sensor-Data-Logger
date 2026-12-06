@@ -7,6 +7,7 @@ add_library(thermolog_shared STATIC
     src/acquisition/frame_assembler.cpp
     src/fault/detection_config.cpp
     src/fault/fault_state_machine.cpp
+    src/fault/neighbor_drift_detector.cpp
     src/protocol/ack.cpp
     src/protocol/batch_codec.cpp
     src/protocol/crc32c.cpp
