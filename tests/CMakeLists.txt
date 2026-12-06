@@ -19,5 +19,6 @@ thermolog_add_test(protocol_tests
     SOURCES
         unit/protocol/batch_codec_test.cpp
         unit/protocol/crc32c_test.cpp
+        unit/protocol/frame_json_test.cpp
         unit/protocol/record_codec_test.cpp
     LIBS thermolog::shared)

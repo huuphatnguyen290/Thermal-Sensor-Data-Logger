@@ -7,6 +7,7 @@ add_library(thermolog_shared STATIC
     src/protocol/batch_codec.cpp
     src/protocol/crc32c.cpp
     src/protocol/enum_names.cpp
+    src/protocol/frame_json.cpp
     src/protocol/identity.cpp
     src/protocol/record_codec.cpp
     src/protocol/topics.cpp
