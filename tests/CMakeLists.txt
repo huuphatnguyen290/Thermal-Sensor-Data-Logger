@@ -57,5 +57,6 @@ thermolog_add_test(storage_tests
 
 thermolog_add_test(uplink_tests
     SOURCES
+        unit/uplink/connection_manager_test.cpp
         unit/uplink/replay_manager_test.cpp
     LIBS thermolog::shared)

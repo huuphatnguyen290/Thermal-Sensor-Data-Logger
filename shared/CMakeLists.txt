@@ -22,6 +22,7 @@ add_library(thermolog_shared STATIC
     src/storage/persistent_journal.cpp
     src/storage/segment_scanner.cpp
     src/timing/clock_sync_model.cpp
+    src/uplink/connection_manager.cpp
     src/uplink/replay_manager.cpp
     src/util/json.cpp
 )
