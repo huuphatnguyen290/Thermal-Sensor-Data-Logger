@@ -68,3 +68,17 @@ if(THERMOLOG_BUILD_BACKEND)
             unit/backend/sqlite_repository_test.cpp
         LIBS thermolog::backend_core)
 endif()
+
+thermolog_add_test(sim_tests
+    SOURCES
+        unit/sim/scene_config_test.cpp
+        unit/sim/simulated_driver_test.cpp
+        unit/sim/thermal_model_test.cpp
+    LIBS thermolog::sim)
+
+if(THERMOLOG_BUILD_BACKEND)
+    thermolog_add_test(sim_pipeline_tests
+        SOURCES
+            unit/sim/virtual_device_pipeline_test.cpp
+        LIBS thermolog::sim thermolog::backend_core)
+endif()
