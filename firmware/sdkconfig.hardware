@@ -1,0 +1,7 @@
+# Overlay for the physical front end (two ADS131M08 + TMP117, journal on a
+# microSD card). Used together with sdkconfig.defaults:
+#   ./scripts/build-firmware.sh -B build-hardware \
+#       -D SDKCONFIG=build-hardware/sdkconfig \
+#       -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;sdkconfig.hardware" build
+CONFIG_THERMOLOG_DRIVER_ADS131M08=y
+CONFIG_THERMOLOG_STORAGE_SDCARD=y
