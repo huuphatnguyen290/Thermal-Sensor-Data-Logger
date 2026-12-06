@@ -51,3 +51,7 @@ target_link_libraries(thermolog_mqtt
 add_executable(thermolog-ingest apps/ingest_main.cpp)
 target_link_libraries(thermolog-ingest PRIVATE thermolog::mqtt thermolog::compiler_options)
 install(TARGETS thermolog-ingest RUNTIME DESTINATION bin)
+
+add_executable(thermolog-api apps/api_main.cpp)
+target_link_libraries(thermolog-api PRIVATE thermolog::api thermolog::compiler_options)
+install(TARGETS thermolog-api RUNTIME DESTINATION bin)
