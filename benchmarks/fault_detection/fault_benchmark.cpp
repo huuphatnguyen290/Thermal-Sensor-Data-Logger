@@ -138,6 +138,7 @@ struct RunResult {
     std::uint32_t false_positives = 0;  // Incidents not explained by a qualifying fault.
     std::uint32_t false_negatives = 0;
     std::uint32_t false_positive_channels = 0;
+    std::vector<std::uint8_t> false_positive_channel_ids;
     bool passed = false;
     std::string note;
 };
@@ -343,7 +344,7 @@ RunResult execute(const RunSpec& spec, const FaultDetectionConfig& base_detectio
     std::vector<bool> used(result.incidents.size(), false);
     for (const Expected& e : spec.expected) {
         double latency = kNaN;  // NaN: not detected. Negative values are valid
-                               // (detected before the injected error alone crossed).
+                                // (detected before the injected error alone crossed).
         double recovery = -1.0;
         for (std::size_t i = 0; i < result.incidents.size(); ++i) {
             const auto& d = result.incidents[i];
@@ -374,6 +375,7 @@ RunResult execute(const RunSpec& spec, const FaultDetectionConfig& base_detectio
         }
     }
     result.false_positive_channels = static_cast<std::uint32_t>(fp_channels.size());
+    result.false_positive_channel_ids.assign(fp_channels.begin(), fp_channels.end());
 
     result.passed = result.false_negatives == 0 && result.false_positives == 0;
     if (spec.scenario == Scenario::Recovery) {
@@ -619,6 +621,10 @@ int main(int argc, char** argv) {
             for (std::uint8_t c : r.spec.disturbed) {
                 out << (first ? "" : ", ") << int{c};
                 first = false;
+            }
+            out << "], \"falsePositiveChannels\": [";
+            for (std::size_t k = 0; k < r.false_positive_channel_ids.size(); ++k) {
+                out << (k ? ", " : "") << int{r.false_positive_channel_ids[k]};
             }
             out << "], \"detectedFaults\": " << r.incidents.size()
                 << ", \"truePositives\": " << r.true_positives
