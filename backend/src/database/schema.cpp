@@ -102,6 +102,47 @@ CREATE TABLE IF NOT EXISTS frame_conflicts (
 );
 )SQL";
 
+// v2: fault detection results. `sensor_faults` holds one row per incident
+// with a deterministic id, so re-evaluating a frame can never duplicate an
+// incident; `fault_detector_state` is the per-boot detector cursor and state,
+// written in the same transaction as the incidents it produced.
+constexpr const char* kSchemaV2 = R"SQL(
+CREATE TABLE IF NOT EXISTS sensor_faults (
+    fault_id              TEXT PRIMARY KEY,
+    device_id             TEXT NOT NULL REFERENCES devices(device_id),
+    boot_key              INTEGER NOT NULL REFERENCES boots(boot_key),
+    channel_id            INTEGER NOT NULL CHECK (channel_id BETWEEN 0 AND 15),
+    fault_type            TEXT NOT NULL,
+    status                TEXT NOT NULL CHECK (status IN ('active', 'resolved')),
+    onset_sequence        INTEGER NOT NULL,
+    onset_at_us           INTEGER NOT NULL,
+    detected_sequence     INTEGER NOT NULL,
+    detected_at_us        INTEGER NOT NULL,
+    resolved_sequence     INTEGER,
+    resolved_at_us        INTEGER,
+    duration_us           INTEGER,
+    temperature_celsius   REAL NOT NULL,
+    reference_celsius     REAL NOT NULL,
+    deviation_celsius     REAL NOT NULL,
+    max_deviation_celsius REAL NOT NULL,
+    supporting_frames     INTEGER NOT NULL,
+    historical            INTEGER NOT NULL DEFAULT 0,
+    processed_at_us       INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS sensor_faults_by_device
+    ON sensor_faults (device_id, detected_at_us);
+CREATE INDEX IF NOT EXISTS sensor_faults_active
+    ON sensor_faults (device_id, status);
+
+CREATE TABLE IF NOT EXISTS fault_detector_state (
+    boot_key      INTEGER PRIMARY KEY REFERENCES boots(boot_key),
+    next_sequence INTEGER NOT NULL,
+    state         TEXT NOT NULL,
+    updated_at_us INTEGER NOT NULL
+);
+)SQL";
+
 }  // namespace
 
 void configure_connection(Database& db, const DatabaseOptions& options) {
@@ -114,7 +155,10 @@ void configure_connection(Database& db, const DatabaseOptions& options) {
 
 void migrate(Database& db) {
     Transaction tx(db);
+    // Every step is idempotent (IF NOT EXISTS), so older databases are
+    // upgraded in place by running all of them.
     db.exec(kSchemaV1);
+    db.exec(kSchemaV2);
     Statement current(db, "SELECT MAX(version) FROM schema_version");
     const bool has_row = current.step() && !current.is_null(0);
     const auto version = has_row ? current.column_int(0) : 0;

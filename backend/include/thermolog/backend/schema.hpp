@@ -4,7 +4,7 @@
 
 namespace thermolog::backend {
 
-inline constexpr int kSchemaVersion = 1;
+inline constexpr int kSchemaVersion = 2;
 
 struct DatabaseOptions {
     // FULL: the WAL is fsync'ed on every commit, so a committed transaction

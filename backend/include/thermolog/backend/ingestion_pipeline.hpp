@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "thermolog/backend/bounded_queue.hpp"
+#include "thermolog/backend/fault_engine.hpp"
 #include "thermolog/backend/sqlite_repository.hpp"
 #include "thermolog/protocol/ack.hpp"
 
@@ -31,6 +32,11 @@ struct IngestionConfig {
     // After the first message arrives, wait this long for more before
     // committing. Trades a little latency for far fewer fsyncs under load.
     std::chrono::milliseconds gather_window{10};
+
+    // Neighbour drift detection over committed data (runs on the writer
+    // thread after each commit; never delays acknowledgments).
+    bool fault_detection = true;
+    FaultEngineConfig faults;
 };
 
 struct IngestionMetrics {
@@ -50,6 +56,10 @@ struct IngestionMetrics {
     std::atomic<std::uint64_t> ack_publish_failures{0};
     std::atomic<std::int64_t> last_transaction_us{0};
     std::atomic<std::int64_t> max_transaction_us{0};
+    std::atomic<std::uint64_t> frames_evaluated{0};
+    std::atomic<std::uint64_t> faults_detected{0};
+    std::atomic<std::uint64_t> faults_resolved{0};
+    std::atomic<std::uint64_t> fault_evaluation_failures{0};
 };
 
 // Receives raw `samples` payloads, persists them through a single writer
@@ -67,6 +77,9 @@ public:
     ~IngestionPipeline();
     IngestionPipeline(const IngestionPipeline&) = delete;
     IngestionPipeline& operator=(const IngestionPipeline&) = delete;
+
+    // Optional receiver of fault transitions; set before start().
+    void set_fault_publisher(IFaultPublisher* publisher) { fault_publisher_ = publisher; }
 
     void start();
     // Stops accepting input, drains and commits what is queued, then joins.
@@ -89,11 +102,17 @@ private:
 
     void run();
     void process(std::vector<Message>& messages);
+    void evaluate_faults(const std::vector<std::pair<std::string, std::uint64_t>>& boots);
+    void evaluate_pending_faults();
+    void publish_fault_events(const std::vector<FaultEvent>& events);
 
     IngestionConfig config_;
     IAckPublisher& acks_;
     BoundedQueue<Message> queue_;
     std::unique_ptr<SqliteRepository> repository_;
+    std::unique_ptr<FaultEngine> fault_engine_;
+    IFaultPublisher* fault_publisher_ = nullptr;
+    bool fault_retry_pending_ = false;
     std::thread writer_;
     std::atomic<bool> running_{false};
     IngestionMetrics metrics_;
