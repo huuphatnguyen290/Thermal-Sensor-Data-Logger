@@ -70,15 +70,16 @@ std::uint16_t gain_register(std::uint8_t code) {
 }
 
 std::uint16_t crc16_ccitt(const std::uint8_t* data, std::size_t length, std::uint16_t initial) {
-    std::uint16_t crc = initial;
+    // Unsigned arithmetic throughout: shifting a uint16_t promotes it to int.
+    unsigned crc = initial;
     for (std::size_t i = 0; i < length; ++i) {
-        crc = static_cast<std::uint16_t>(crc ^ (static_cast<unsigned>(data[i]) << 8));
+        crc ^= static_cast<unsigned>(data[i]) << 8;
         for (int bit = 0; bit < 8; ++bit) {
-            crc = (crc & 0x8000U) != 0 ? static_cast<std::uint16_t>((crc << 1) ^ 0x1021U)
-                                       : static_cast<std::uint16_t>(crc << 1);
+            crc = (crc & 0x8000U) != 0 ? ((crc << 1) ^ 0x1021U) : (crc << 1);
+            crc &= 0xFFFFU;
         }
     }
-    return crc;
+    return static_cast<std::uint16_t>(crc);
 }
 
 std::array<std::uint8_t, kFrameBytes> command_frame(std::uint16_t command) {
