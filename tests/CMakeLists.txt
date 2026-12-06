@@ -25,5 +25,6 @@ thermolog_add_test(protocol_tests
 
 thermolog_add_test(sensor_tests
     SOURCES
+        unit/sensor/adc_scaling_test.cpp
         unit/sensor/thermocouple_test.cpp
     LIBS thermolog::shared)
