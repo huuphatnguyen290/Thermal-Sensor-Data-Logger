@@ -5,6 +5,7 @@
 //
 // Run with:  ctest --preset integration
 
+#include <algorithm>
 #include <fstream>
 #include <memory>
 #include <sstream>
@@ -200,6 +201,34 @@ TEST_F(EndToEnd, DeliversEveryFrameOnce) {
     // Telemetry: the last health snapshot, and the clean-shutdown status.
     EXPECT_TRUE(wait_until([&] { return telemetry("connection_state") == "offline"; }, 10s));
     EXPECT_NE(telemetry("health_json").find("\"deviceId\":\"it-dev-1\""), std::string::npos);
+}
+
+// The monitoring API, as a separate read-only process, reports the delivered
+// boot as complete and contiguous.
+TEST_F(EndToEnd, MonitoringApiReportsDeliveredData) {
+    start_broker();
+    start_ingest();
+    auto device = start_device(0x7007, 30.0, 30.0, {"--health-interval", "0.5"});
+    ASSERT_EQ(device->wait_for_exit(120s), 0);
+    ASSERT_TRUE(wait_until([&] { return summary(0x7007).frames == 300; }, 10s));
+
+    const int api_port = free_tcp_port();
+    ChildProcess api({THERMOLOG_API_BIN, "--db", db_path_, "--port", std::to_string(api_port)},
+                     dir_.path() + "/api.log");
+    ASSERT_TRUE(wait_until([&] { return tcp_port_open(api_port); }, 10s));
+    EXPECT_NE(http_get(api_port, "/ready").find("HTTP/1.1 200"), std::string::npos);
+    const std::string replay = http_get(api_port, "/api/devices/it-dev-1/replay");
+    EXPECT_NE(replay.find("\"framesStored\":300"), std::string::npos) << replay;
+    EXPECT_NE(replay.find("\"nextExpectedSequence\":300"), std::string::npos) << replay;
+    EXPECT_NE(replay.find("\"contiguous\":true"), std::string::npos) << replay;
+    const std::string csv =
+        http_get(api_port, "/api/devices/it-dev-1/measurements?format=csv&limit=300");
+    // Header line plus 300 frames x 16 channels.
+    const std::size_t body = csv.find("\r\n\r\n");
+    ASSERT_NE(body, std::string::npos);
+    EXPECT_EQ(std::count(csv.begin() + static_cast<std::ptrdiff_t>(body) + 4, csv.end(), '\n'),
+              1 + 300 * 16)
+        << csv.substr(0, 300);
 }
 
 TEST_F(EndToEnd, BrokerRestartLosesNothing) {

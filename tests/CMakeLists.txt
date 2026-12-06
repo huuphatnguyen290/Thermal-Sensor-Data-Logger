@@ -113,6 +113,7 @@ if(THERMOLOG_BUILD_BACKEND)
     target_compile_definitions(integration_tests PRIVATE
         MOSQUITTO_BIN="${MOSQUITTO_EXECUTABLE}"
         THERMOLOG_INGEST_BIN="$<TARGET_FILE:thermolog-ingest>"
-        THERMOLOG_DEVICE_BIN="$<TARGET_FILE:thermolog-virtual-device>")
-    add_dependencies(integration_tests thermolog-ingest thermolog-virtual-device)
+        THERMOLOG_DEVICE_BIN="$<TARGET_FILE:thermolog-virtual-device>"
+        THERMOLOG_API_BIN="$<TARGET_FILE:thermolog-api>")
+    add_dependencies(integration_tests thermolog-ingest thermolog-virtual-device thermolog-api)
 endif()
