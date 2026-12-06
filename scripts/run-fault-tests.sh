@@ -18,7 +18,7 @@ while [ $# -gt 0 ]; do
         --runs) RUNS="$2"; shift 2 ;;
         --seed-set) SEED_SET="$2"; shift 2 ;;
         --config) CONFIG="$2"; shift 2 ;;
-        *) echo "usage: $0 [--runs N] [--seed-set calibration|acceptance] [--config FILE]" >&2; exit 2 ;;
+        *) echo "usage: $0 [--runs N] [--seed-set calibration|acceptance|holdout] [--config FILE]" >&2; exit 2 ;;
     esac
 done
 
