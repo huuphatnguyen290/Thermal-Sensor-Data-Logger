@@ -5,6 +5,7 @@
 add_library(thermolog_shared STATIC
     src/acquisition/deadline_scheduler.cpp
     src/acquisition/frame_assembler.cpp
+    src/device/device_pipeline.cpp
     src/fault/detection_config.cpp
     src/fault/fault_state_machine.cpp
     src/fault/neighbor_drift_detector.cpp
