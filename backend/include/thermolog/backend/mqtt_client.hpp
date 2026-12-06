@@ -6,6 +6,7 @@
 #include <functional>
 #include <mutex>
 #include <optional>
+#include <shared_mutex>
 #include <string>
 #include <thread>
 #include <vector>
@@ -84,9 +85,17 @@ public:
 private:
     void maintenance_loop();
     void begin_connect();
+    void create_handle();
+    void destroy_handle();
 
     MqttOptions options_;
-    void* client_ = nullptr;  // MQTTAsync
+    // MQTTAsync. Recreated after a lost connection: Paho keeps per-session
+    // packet state in the handle, and replaying it into a broker that has
+    // lost the session (no persistence, session present = 0) can get the
+    // client disconnected for a protocol error on every attempt.
+    void* client_ = nullptr;
+    std::shared_mutex handle_mutex_;  // Exclusive only while swapping client_.
+    std::atomic<bool> handle_stale_{false};
     MessageHandler message_handler_;
     ConnectionHandler connection_handler_;
     std::vector<std::pair<std::string, int>> subscriptions_;
