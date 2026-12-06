@@ -6,13 +6,16 @@ DeadlineScheduler::DeadlineScheduler(std::int64_t start_us, std::int64_t period_
                                      std::int64_t late_tolerance_us)
     : start_us_(start_us),
       period_us_(period_us > 0 ? period_us : 1),
-      late_tolerance_us_(late_tolerance_us) {}
+      late_tolerance_us_(late_tolerance_us) {
+}
 
 std::int64_t DeadlineScheduler::deadline_of(std::uint64_t sequence) const {
     return start_us_ + static_cast<std::int64_t>(sequence) * period_us_;
 }
 
-std::int64_t DeadlineScheduler::next_deadline_us() const { return deadline_of(next_sequence_); }
+std::int64_t DeadlineScheduler::next_deadline_us() const {
+    return deadline_of(next_sequence_);
+}
 
 bool DeadlineScheduler::on_wakeup(std::int64_t now_us, Slot& slot) {
     if (now_us < deadline_of(next_sequence_)) {

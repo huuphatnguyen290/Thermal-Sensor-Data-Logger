@@ -306,9 +306,10 @@ TimeRange aggregate_range(Database& db, const MonitoringApiConfig& config, const
             range.empty = true;
         } else {
             range.to = to ? *to : last + 1;
-            range.from = from ? *from
-                              : (default_window_us > 0 ? std::max(first, range.to - default_window_us)
-                                                       : first);
+            range.from =
+                from ? *from
+                     : (default_window_us > 0 ? std::max(first, range.to - default_window_us)
+                                              : first);
         }
     }
     if (from) {
@@ -369,9 +370,7 @@ HttpResponse list_devices(Database& db, const MonitoringApiConfig& config, const
     JsonWriter w;
     w.begin_object().key("devices").begin_array();
     while (q.step()) {
-        w.begin_object()
-            .field("deviceId", q.column_text(0))
-            .field("name", q.column_text(1));
+        w.begin_object().field("deviceId", q.column_text(0)).field("name", q.column_text(1));
         w.key("firmwareVersion");
         q.is_null(2) ? w.null() : w.value(q.column_text(2));
         w.field("registeredAtUs", q.column_int(3));
@@ -513,7 +512,10 @@ HttpResponse get_sensors(Database& db, const HttpRequest& r, const std::string& 
     JsonWriter w;
     w.begin_object().field("deviceId", device).key("latestFrame");
     if (sequence) {
-        w.begin_object().field("bootId", boot_id).field("sequence", *sequence).key("utcTimestampUs");
+        w.begin_object()
+            .field("bootId", boot_id)
+            .field("sequence", *sequence)
+            .key("utcTimestampUs");
         utc ? w.value(*utc) : w.null();
         w.end_object();
     } else {
@@ -636,8 +638,7 @@ HttpResponse get_measurements_raw(Database& db, const MonitoringApiConfig& confi
     while (q.step()) {
         const FrameCursor key{q.column_int(3), q.column_int(0), q.column_int(2)};
         const bool new_frame = frames == 0 || key.utc_us != current.utc_us ||
-                               key.boot_key != current.boot_key ||
-                               key.sequence != current.sequence;
+                               key.boot_key != current.boot_key || key.sequence != current.sequence;
         if (new_frame) {
             if (frames == limit) {
                 more = true;
@@ -672,8 +673,8 @@ HttpResponse get_measurements_raw(Database& db, const MonitoringApiConfig& confi
         if (csv) {
             out += current_boot + "," + std::to_string(key.sequence) + "," +
                    std::to_string(key.utc_us) + "," + format_utc_time(key.utc_us) + "," +
-                   std::to_string(ch) + "," + (has_temp ? number_text(temp) : "") + "," +
-                   status + "\n";
+                   std::to_string(ch) + "," + (has_temp ? number_text(temp) : "") + "," + status +
+                   "\n";
         } else {
             w.begin_object().field("channel", ch).key("temperatureCelsius");
             has_temp ? w.value(temp) : w.null();
@@ -745,7 +746,8 @@ HttpResponse get_measurements_downsampled(Database& db, const MonitoringApiConfi
                     "AND m.frame_sequence = f.frame_sequence "
                     "WHERE b.device_id = ?1 AND f.utc_timestamp_us >= ?2 "
                     "AND f.utc_timestamp_us < ?3 AND (?4 IS NULL OR b.boot_id = ?4) "
-                    "AND ((?6 >> m.channel_id) & 1) = 1 AND " THERMOLOG_USABLE " "
+                    "AND ((?6 >> m.channel_id) & 1) = 1 AND " THERMOLOG_USABLE
+                    " "
                     "GROUP BY bucket, m.channel_id ORDER BY bucket, m.channel_id");
         q.bind(1, std::string_view(device)).bind(2, range.from).bind(3, range.to);
         bind_boot(q, 4, boot);
@@ -791,8 +793,8 @@ HttpResponse get_measurements_downsampled(Database& db, const MonitoringApiConfi
     return json_response(w.take());
 }
 
-HttpResponse get_measurements(Database& db, const MonitoringApiConfig& config,
-                              const HttpRequest& r, const std::string& device) {
+HttpResponse get_measurements(Database& db, const MonitoringApiConfig& config, const HttpRequest& r,
+                              const std::string& device) {
     allow_params(r, {"from", "to", "channels", "boot", "limit", "cursor", "interval", "format"});
     const bool csv = csv_format(r);
     return r.param("interval") ? get_measurements_downsampled(db, config, r, device, csv)
@@ -840,15 +842,16 @@ HttpResponse get_statistics(Database& db, const MonitoringApiConfig& config, con
         "JOIN measurements m ON m.boot_key = f.boot_key AND m.frame_sequence = f.frame_sequence "
         "WHERE b.device_id = ?1 AND f.utc_timestamp_us >= ?2 AND f.utc_timestamp_us < ?3 "
         "AND (?4 IS NULL OR b.boot_id = ?4) AND ((?5 >> m.channel_id) & 1) = 1 ";
-    Statement stats(db, std::string("SELECT m.channel_id, COUNT(*), "
-                                    "SUM(" THERMOLOG_USABLE "), "
-                                    "MIN(CASE WHEN " THERMOLOG_USABLE " THEN m.temperature_mc END), "
-                                    "MAX(CASE WHEN " THERMOLOG_USABLE " THEN m.temperature_mc END), "
-                                    "AVG(CASE WHEN " THERMOLOG_USABLE
-                                    " THEN CAST(m.temperature_mc AS REAL) END), "
-                                    "AVG(CASE WHEN " THERMOLOG_USABLE
-                                    " THEN CAST(m.temperature_mc AS REAL) * m.temperature_mc END) ") +
-                            kFrom + "GROUP BY m.channel_id ORDER BY m.channel_id");
+    Statement stats(
+        db,
+        std::string("SELECT m.channel_id, COUNT(*), "
+                    "SUM(" THERMOLOG_USABLE "), "
+                    "MIN(CASE WHEN " THERMOLOG_USABLE " THEN m.temperature_mc END), "
+                    "MAX(CASE WHEN " THERMOLOG_USABLE " THEN m.temperature_mc END), "
+                    "AVG(CASE WHEN " THERMOLOG_USABLE " THEN CAST(m.temperature_mc AS REAL) END), "
+                    "AVG(CASE WHEN " THERMOLOG_USABLE
+                    " THEN CAST(m.temperature_mc AS REAL) * m.temperature_mc END) ") +
+            kFrom + "GROUP BY m.channel_id ORDER BY m.channel_id");
     Statement statuses(db, std::string("SELECT m.channel_id, m.status, COUNT(*) ") + kFrom +
                                "GROUP BY m.channel_id, m.status ORDER BY m.channel_id, m.status");
     for (Statement* s : {&stats, &statuses}) {
@@ -1059,20 +1062,21 @@ HttpResponse get_replay(Database& db, const MonitoringApiConfig& config, const H
     ReadSnapshot snapshot(db);
     require_device(db, device);
 
-    Statement boots(db,
-                    "SELECT b.boot_key, b.boot_id, b.first_seen_at_us, b.next_expected_sequence, "
-                    "(SELECT COUNT(*) FROM frames f WHERE f.boot_key = b.boot_key), "
-                    "(SELECT MAX(frame_sequence) FROM frames f WHERE f.boot_key = b.boot_key), "
-                    "(SELECT COUNT(*) FROM frames f WHERE f.boot_key = b.boot_key "
-                    " AND f.frame_sequence >= b.next_expected_sequence), "
-                    "(SELECT COALESCE(SUM(g.count), 0) FROM frame_gaps g "
-                    " WHERE g.boot_key = b.boot_key AND g.first_sequence >= b.next_expected_sequence), "
-                    "(SELECT COUNT(*) FROM frame_gaps g WHERE g.boot_key = b.boot_key), "
-                    "(SELECT COALESCE(SUM(g.count), 0) FROM frame_gaps g "
-                    " WHERE g.boot_key = b.boot_key), "
-                    "(SELECT COUNT(*) FROM frame_conflicts c WHERE c.boot_key = b.boot_key) "
-                    "FROM boots b WHERE b.device_id = ? "
-                    "ORDER BY b.first_seen_at_us DESC, b.boot_key DESC LIMIT ?");
+    Statement boots(
+        db,
+        "SELECT b.boot_key, b.boot_id, b.first_seen_at_us, b.next_expected_sequence, "
+        "(SELECT COUNT(*) FROM frames f WHERE f.boot_key = b.boot_key), "
+        "(SELECT MAX(frame_sequence) FROM frames f WHERE f.boot_key = b.boot_key), "
+        "(SELECT COUNT(*) FROM frames f WHERE f.boot_key = b.boot_key "
+        " AND f.frame_sequence >= b.next_expected_sequence), "
+        "(SELECT COALESCE(SUM(g.count), 0) FROM frame_gaps g "
+        " WHERE g.boot_key = b.boot_key AND g.first_sequence >= b.next_expected_sequence), "
+        "(SELECT COUNT(*) FROM frame_gaps g WHERE g.boot_key = b.boot_key), "
+        "(SELECT COALESCE(SUM(g.count), 0) FROM frame_gaps g "
+        " WHERE g.boot_key = b.boot_key), "
+        "(SELECT COUNT(*) FROM frame_conflicts c WHERE c.boot_key = b.boot_key) "
+        "FROM boots b WHERE b.device_id = ? "
+        "ORDER BY b.first_seen_at_us DESC, b.boot_key DESC LIMIT ?");
     boots.bind(1, std::string_view(device)).bind(2, boots_limit);
     Statement gaps(db,
                    "SELECT first_sequence, count, reason, received_at_us FROM frame_gaps "
@@ -1087,8 +1091,8 @@ HttpResponse get_replay(Database& db, const MonitoringApiConfig& config, const H
         const std::int64_t gaps_above = boots.column_int(7);
         std::int64_t awaiting = 0;
         if (!boots.is_null(5) && boots.column_int(5) >= boundary) {
-            awaiting = std::max<std::int64_t>(
-                0, boots.column_int(5) + 1 - boundary - above - gaps_above);
+            awaiting =
+                std::max<std::int64_t>(0, boots.column_int(5) + 1 - boundary - above - gaps_above);
         }
         w.begin_object()
             .field("bootId", boots.column_text(1))
@@ -1265,8 +1269,7 @@ HttpResponse MonitoringApi::handle(const HttpRequest& request) {
         db_.reset();
         log_error("api_database_error", {{"path", request.path}, {"error", e.what()}});
         if (request.path == "/ready") {
-            return json_response(R"({"status":"not_ready","reason":"database unavailable"})",
-                                 503);
+            return json_response(R"({"status":"not_ready","reason":"database unavailable"})", 503);
         }
         return error_response(503, "database unavailable");
     }

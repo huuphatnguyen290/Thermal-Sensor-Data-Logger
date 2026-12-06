@@ -34,10 +34,11 @@ std::int64_t frame_crc(const AcquisitionFrame& frame) {
 
 SqliteRepository::SqliteRepository(const std::string& path, const DatabaseOptions& options)
     : db_(open_configured(path, options)),
-      upsert_device_(db_,
-                     "INSERT INTO devices (device_id, name, registered_at_us, last_seen_at_us) "
-                     "VALUES (?1, ?1, ?2, ?2) "
-                     "ON CONFLICT (device_id) DO UPDATE SET last_seen_at_us = excluded.last_seen_at_us"),
+      upsert_device_(
+          db_,
+          "INSERT INTO devices (device_id, name, registered_at_us, last_seen_at_us) "
+          "VALUES (?1, ?1, ?2, ?2) "
+          "ON CONFLICT (device_id) DO UPDATE SET last_seen_at_us = excluded.last_seen_at_us"),
       insert_sensor_(db_,
                      "INSERT OR IGNORE INTO sensors (device_id, channel_id, sensor_type, name) "
                      "VALUES (?, ?, 'K', ?)"),
@@ -55,9 +56,10 @@ SqliteRepository::SqliteRepository(const std::string& path, const DatabaseOption
       insert_measurement_(db_,
                           "INSERT INTO measurements (boot_key, frame_sequence, channel_id, "
                           "temperature_mc, status) VALUES (?, ?, ?, ?, ?)"),
-      insert_gap_(db_,
-                  "INSERT INTO frame_gaps (boot_key, first_sequence, count, reason, received_at_us) "
-                  "VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING"),
+      insert_gap_(
+          db_,
+          "INSERT INTO frame_gaps (boot_key, first_sequence, count, reason, received_at_us) "
+          "VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING"),
       insert_conflict_(db_,
                        "INSERT INTO frame_conflicts (boot_key, frame_sequence, stored_crc, "
                        "received_crc, received_at_us) VALUES (?, ?, ?, ?, ?)"),
@@ -67,8 +69,7 @@ SqliteRepository::SqliteRepository(const std::string& path, const DatabaseOption
       select_next_by_key_(db_, "SELECT next_expected_sequence FROM boots WHERE boot_key = ?"),
       frame_exists_(db_, "SELECT 1 FROM frames WHERE boot_key = ? AND frame_sequence = ?"),
       gap_at_(db_, "SELECT count FROM frame_gaps WHERE boot_key = ? AND first_sequence = ?"),
-      update_next_expected_(db_,
-                            "UPDATE boots SET next_expected_sequence = ? WHERE boot_key = ?"),
+      update_next_expected_(db_, "UPDATE boots SET next_expected_sequence = ? WHERE boot_key = ?"),
       insert_device_(db_,
                      "INSERT OR IGNORE INTO devices (device_id, name, registered_at_us) "
                      "VALUES (?1, ?1, ?2)"),
@@ -79,14 +80,16 @@ SqliteRepository::SqliteRepository(const std::string& path, const DatabaseOption
                      "health_received_at_us = excluded.health_received_at_us "
                      "WHERE excluded.health_received_at_us >= "
                      "COALESCE(device_telemetry.health_received_at_us, 0)"),
-      upsert_state_(db_,
-                    "INSERT INTO device_telemetry (device_id, connection_state, state_json, "
-                    "state_received_at_us) VALUES (?, ?, ?, ?) ON CONFLICT (device_id) DO UPDATE SET "
-                    "connection_state = excluded.connection_state, "
-                    "state_json = excluded.state_json, "
-                    "state_received_at_us = excluded.state_received_at_us "
-                    "WHERE excluded.state_received_at_us >= "
-                    "COALESCE(device_telemetry.state_received_at_us, 0)") {}
+      upsert_state_(
+          db_,
+          "INSERT INTO device_telemetry (device_id, connection_state, state_json, "
+          "state_received_at_us) VALUES (?, ?, ?, ?) ON CONFLICT (device_id) DO UPDATE SET "
+          "connection_state = excluded.connection_state, "
+          "state_json = excluded.state_json, "
+          "state_received_at_us = excluded.state_received_at_us "
+          "WHERE excluded.state_received_at_us >= "
+          "COALESCE(device_telemetry.state_received_at_us, 0)") {
+}
 
 std::int64_t SqliteRepository::ensure_boot(const std::string& device_id, std::uint64_t boot_id,
                                            std::int64_t now_us) {
@@ -173,8 +176,9 @@ StoreResult SqliteRepository::store_in_transaction(const DecodedBatch& batch,
             .bind(2, seq)
             .bind(3, f.scheduled_monotonic_us)
             .bind(4, f.acquired_monotonic_us)
-            .bind(5, f.utc_timestamp_us == kUtcUnknown ? std::optional<std::int64_t>{}
-                                                       : std::optional<std::int64_t>{f.utc_timestamp_us})
+            .bind(5, f.utc_timestamp_us == kUtcUnknown
+                         ? std::optional<std::int64_t>{}
+                         : std::optional<std::int64_t>{f.utc_timestamp_us})
             .bind(6, static_cast<std::int64_t>(f.timestamp_uncertainty_us))
             .bind(7, static_cast<std::int64_t>(f.clock_status))
             .bind(8, static_cast<std::int64_t>(f.flags))
@@ -260,9 +264,9 @@ StoreResult SqliteRepository::store_one(const DecodedBatch& batch, std::int64_t 
 std::uint64_t SqliteRepository::next_expected_sequence(const std::string& device_id,
                                                        std::uint64_t boot_id) {
     select_next_expected_.bind(1, device_id).bind(2, boot_text(boot_id));
-    const std::uint64_t next =
-        select_next_expected_.step() ? static_cast<std::uint64_t>(select_next_expected_.column_int(0))
-                                     : 0;
+    const std::uint64_t next = select_next_expected_.step()
+                                   ? static_cast<std::uint64_t>(select_next_expected_.column_int(0))
+                                   : 0;
     select_next_expected_.reset();
     return next;
 }

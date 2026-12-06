@@ -4,7 +4,8 @@ namespace thermolog {
 
 FrameAssembler::FrameAssembler(ISensorDriver& driver, const CalibrationTable& calibration,
                                SensorValidator& validator, const ITimeMapper* time_mapper)
-    : driver_(driver), calibration_(calibration), validator_(validator), time_mapper_(time_mapper) {}
+    : driver_(driver), calibration_(calibration), validator_(validator), time_mapper_(time_mapper) {
+}
 
 void FrameAssembler::assemble(const DeadlineScheduler::Slot& slot, std::int64_t trigger_us,
                               AcquisitionFrame& frame) {
@@ -32,8 +33,9 @@ void FrameAssembler::assemble(const DeadlineScheduler::Slot& slot, std::int64_t 
         frame.flags |= frame_flags::kDeadlineMissed;
         ++counters_.late_frames;
     }
-    frame.cold_junction_mc =
-        scratch_.cold_junction_valid ? to_millicelsius(scratch_.cold_junction_celsius) : kNoTemperature;
+    frame.cold_junction_mc = scratch_.cold_junction_valid
+                                 ? to_millicelsius(scratch_.cold_junction_celsius)
+                                 : kNoTemperature;
 
     for (std::size_t i = 0; i < kChannelCount; ++i) {
         const ChannelReading& reading = scratch_.channels[i];

@@ -43,8 +43,8 @@ public:
     // One conversion event (data-ready at `drdy_us`) for channels
     // [first_channel, first_channel + count). A frame failing its CRC marks
     // the channels but contributes no codes.
-    void add(std::size_t first_channel, const std::int32_t* codes, std::size_t count,
-             bool crc_ok, std::int64_t drdy_us);
+    void add(std::size_t first_channel, const std::int32_t* codes, std::size_t count, bool crc_ok,
+             std::int64_t drdy_us);
 
     // Marks a new conversion event; call once per data-ready even when two
     // ADCs report it (they share CLKIN and SYNC).

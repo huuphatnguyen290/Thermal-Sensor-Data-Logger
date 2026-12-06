@@ -1,6 +1,6 @@
-#include <gtest/gtest.h>
-
 #include "thermolog/protocol/frame_json.hpp"
+
+#include <gtest/gtest.h>
 
 namespace thermolog {
 namespace {

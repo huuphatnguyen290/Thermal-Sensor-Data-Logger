@@ -1,16 +1,15 @@
 #include "thermolog/backend/api/http_server.hpp"
 
-#include <arpa/inet.h>
-#include <netinet/in.h>
-#include <sys/socket.h>
-#include <unistd.h>
-
 #include <atomic>
 #include <stdexcept>
 #include <string>
 #include <thread>
 
+#include <arpa/inet.h>
 #include <gtest/gtest.h>
+#include <netinet/in.h>
+#include <sys/socket.h>
+#include <unistd.h>
 
 #include "thermolog/backend/log.hpp"
 
@@ -161,8 +160,8 @@ TEST_F(HttpServerTest, OneHandlerPerWorkerAndConcurrentClients) {
     std::atomic<int> ok{0};
     for (int i = 0; i < 24; ++i) {
         clients.emplace_back([&, i] {
-            const std::string r = exchange(
-                server_->port(), "GET /c?q=" + std::to_string(i) + " HTTP/1.1\r\n\r\n");
+            const std::string r =
+                exchange(server_->port(), "GET /c?q=" + std::to_string(i) + " HTTP/1.1\r\n\r\n");
             if (body_of(r) == "GET /c " + std::to_string(i)) {
                 ok.fetch_add(1);
             }

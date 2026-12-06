@@ -12,15 +12,15 @@ enum class LogLevel { Debug = 0, Info = 1, Warn = 2, Error = 3 };
 
 // A log field value: rendered as a JSON number or string.
 struct LogValue {
-    LogValue(std::int64_t v) : text(std::to_string(v)), quoted(false) {}  // NOLINT
-    LogValue(std::uint64_t v) : text(std::to_string(v)), quoted(false) {} // NOLINT
-    LogValue(int v) : text(std::to_string(v)), quoted(false) {}           // NOLINT
-    LogValue(unsigned v) : text(std::to_string(v)), quoted(false) {}      // NOLINT
-    LogValue(double v);                                                   // NOLINT
-    LogValue(bool v) : text(v ? "true" : "false"), quoted(false) {}       // NOLINT
-    LogValue(const char* v) : text(v), quoted(true) {}                    // NOLINT
-    LogValue(std::string v) : text(std::move(v)), quoted(true) {}         // NOLINT
-    LogValue(std::string_view v) : text(v), quoted(true) {}               // NOLINT
+    LogValue(std::int64_t v) : text(std::to_string(v)), quoted(false) {}   // NOLINT
+    LogValue(std::uint64_t v) : text(std::to_string(v)), quoted(false) {}  // NOLINT
+    LogValue(int v) : text(std::to_string(v)), quoted(false) {}            // NOLINT
+    LogValue(unsigned v) : text(std::to_string(v)), quoted(false) {}       // NOLINT
+    LogValue(double v);                                                    // NOLINT
+    LogValue(bool v) : text(v ? "true" : "false"), quoted(false) {}        // NOLINT
+    LogValue(const char* v) : text(v), quoted(true) {}                     // NOLINT
+    LogValue(std::string v) : text(std::move(v)), quoted(true) {}          // NOLINT
+    LogValue(std::string_view v) : text(v), quoted(true) {}                // NOLINT
 
     std::string text;
     bool quoted;

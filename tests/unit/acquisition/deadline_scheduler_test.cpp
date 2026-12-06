@@ -1,6 +1,6 @@
-#include <gtest/gtest.h>
-
 #include "thermolog/acquisition/deadline_scheduler.hpp"
+
+#include <gtest/gtest.h>
 
 namespace thermolog {
 namespace {

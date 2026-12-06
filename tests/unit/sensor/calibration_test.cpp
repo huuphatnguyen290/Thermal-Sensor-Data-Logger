@@ -1,9 +1,9 @@
-#include <gtest/gtest.h>
+#include "thermolog/sensor/calibration.hpp"
 
 #include <fstream>
 #include <sstream>
 
-#include "thermolog/sensor/calibration.hpp"
+#include <gtest/gtest.h>
 
 namespace thermolog {
 namespace {
@@ -62,8 +62,8 @@ TEST(Calibration, LoadsChannelsWithMetadata) {
 TEST(Calibration, OffsetWithoutMetadataIsProvisional) {
     CalibrationTable table;
     std::string error;
-    ASSERT_TRUE(table.load_json(parse(R"({"channels":[{"channelId":0,"offsetCelsius":0.3}]})"),
-                                error));
+    ASSERT_TRUE(
+        table.load_json(parse(R"({"channels":[{"channelId":0,"offsetCelsius":0.3}]})"), error));
     EXPECT_EQ(table.channel(0).status, CalibrationStatus::Provisional);
 }
 

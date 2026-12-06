@@ -1,7 +1,8 @@
 #include "tmp117.hpp"
 
-#include "esp_check.h"
 #include "thermolog/sensor/ads131m08.hpp"
+
+#include "esp_check.h"
 
 namespace thermolog::fw {
 

@@ -32,9 +32,9 @@ struct JournalConfig {
 
 enum class AppendStatus {
     Ok,
-    StorageFull,   // Capacity reached; record dropped, gap reported later.
-    BufferFull,    // Media writes failing and the write buffer is exhausted.
-    OutOfOrder,    // Sequence at or below one already appended for this boot.
+    StorageFull,  // Capacity reached; record dropped, gap reported later.
+    BufferFull,   // Media writes failing and the write buffer is exhausted.
+    OutOfOrder,   // Sequence at or below one already appended for this boot.
     NotOpen,
 };
 
@@ -71,7 +71,8 @@ struct StoredRecord {
 // plus reported gaps) not yet covered by an acknowledgment.
 struct PendingSummary {
     std::uint64_t pending_sequences = 0;
-    std::uint64_t pending_records = 0;  // Upper bound: records in partially acked segments count fully.
+    std::uint64_t pending_records =
+        0;  // Upper bound: records in partially acked segments count fully.
     bool has_pending = false;
     std::uint64_t oldest_boot_id = 0;
     std::uint64_t oldest_sequence = 0;

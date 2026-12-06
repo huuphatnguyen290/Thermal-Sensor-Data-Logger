@@ -1,8 +1,8 @@
-#include <gtest/gtest.h>
+#include "thermolog/protocol/crc32c.hpp"
 
 #include <cstring>
 
-#include "thermolog/protocol/crc32c.hpp"
+#include <gtest/gtest.h>
 
 namespace thermolog {
 namespace {
@@ -13,7 +13,9 @@ TEST(Crc32c, MatchesStandardCheckValue) {
     EXPECT_EQ(crc32c(text, std::strlen(text)), 0xE3069283U);
 }
 
-TEST(Crc32c, EmptyInputIsZero) { EXPECT_EQ(crc32c(nullptr, 0), 0U); }
+TEST(Crc32c, EmptyInputIsZero) {
+    EXPECT_EQ(crc32c(nullptr, 0), 0U);
+}
 
 TEST(Crc32c, MatchesRfc3720ZeroAndOnesVectors) {
     // RFC 3720 (iSCSI) appendix B.4 test vectors.

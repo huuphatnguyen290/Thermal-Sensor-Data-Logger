@@ -9,8 +9,7 @@ TEST(ApiParams, ParsesIsoAndIntegerTimes) {
     EXPECT_EQ(parse_utc_time("1970-01-01T00:00:00Z"), 0);
     EXPECT_EQ(parse_utc_time("2026-12-06T10:15:30Z"), 1796552130LL * 1'000'000);
     EXPECT_EQ(parse_utc_time("2026-12-06T10:15:30.25Z"), 1796552130LL * 1'000'000 + 250'000);
-    EXPECT_EQ(parse_utc_time("2026-12-06T10:15:30.000001+00:00"),
-              1796552130LL * 1'000'000 + 1);
+    EXPECT_EQ(parse_utc_time("2026-12-06T10:15:30.000001+00:00"), 1796552130LL * 1'000'000 + 1);
     EXPECT_EQ(parse_utc_time("2024-02-29T00:00:00Z"), 1709164800LL * 1'000'000);
     EXPECT_EQ(parse_utc_time("1796552130000000"), 1796552130LL * 1'000'000);
 }
@@ -18,8 +17,8 @@ TEST(ApiParams, ParsesIsoAndIntegerTimes) {
 TEST(ApiParams, RejectsAmbiguousOrInvalidTimes) {
     for (const char* bad : {"", "2026-12-06", "2026-12-06T10:15:30", "2026-12-06T10:15:30+01:00",
                             "2026-13-01T00:00:00Z", "2025-02-29T00:00:00Z", "2026-12-06T24:00:00Z",
-                            "2026-12-06T10:15:30.Z", "2026-12-06T10:15:30.1234567Z", "-5",
-                            "12abc", "1969-12-31T23:59:59Z"}) {
+                            "2026-12-06T10:15:30.Z", "2026-12-06T10:15:30.1234567Z", "-5", "12abc",
+                            "1969-12-31T23:59:59Z"}) {
         EXPECT_FALSE(parse_utc_time(bad).has_value()) << bad;
     }
 }

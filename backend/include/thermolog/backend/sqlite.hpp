@@ -13,8 +13,7 @@ namespace thermolog::backend {
 
 class SqliteError : public std::runtime_error {
 public:
-    SqliteError(int code, const std::string& message)
-        : std::runtime_error(message), code_(code) {}
+    SqliteError(int code, const std::string& message) : std::runtime_error(message), code_(code) {}
     int code() const { return code_; }
 
 private:

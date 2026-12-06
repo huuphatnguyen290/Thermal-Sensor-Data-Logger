@@ -13,8 +13,8 @@ inline AcquisitionFrame make_frame(std::uint64_t sequence) {
     f.flags = frame_flags::kSimulated;
     f.cold_junction_mc = 23'000;
     for (std::size_t i = 0; i < kChannelCount; ++i) {
-        f.temperatures_mc[i] =
-            20'000 + static_cast<std::int32_t>(i) * 100 + static_cast<std::int32_t>(sequence % 1000);
+        f.temperatures_mc[i] = 20'000 + static_cast<std::int32_t>(i) * 100 +
+                               static_cast<std::int32_t>(sequence % 1000);
         f.status[i] = SensorStatus::Valid;
     }
     return f;

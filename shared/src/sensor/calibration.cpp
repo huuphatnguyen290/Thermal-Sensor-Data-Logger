@@ -31,8 +31,7 @@ std::int32_t ChannelCalibration::apply_millicelsius(std::int32_t measured_mc) co
     if (measured_mc == kNoTemperature) {
         return kNoTemperature;
     }
-    const double corrected =
-        gain * static_cast<double>(measured_mc) + offset_celsius * 1000.0;
+    const double corrected = gain * static_cast<double>(measured_mc) + offset_celsius * 1000.0;
     // Clamp away from the sentinel so a corrected value can never be mistaken
     // for "no value".
     constexpr double kMin = static_cast<double>(std::numeric_limits<std::int32_t>::min()) + 1.0;

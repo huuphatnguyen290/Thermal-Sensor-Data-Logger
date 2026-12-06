@@ -25,7 +25,9 @@ enum class SensorStatus : std::uint8_t {
 
 inline constexpr std::uint8_t kMaxSensorStatusValue = 11;
 
-constexpr bool is_valid_sensor_status(std::uint8_t raw) { return raw <= kMaxSensorStatusValue; }
+constexpr bool is_valid_sensor_status(std::uint8_t raw) {
+    return raw <= kMaxSensorStatusValue;
+}
 
 // A reading is usable as a temperature when the channel measured successfully.
 // DriftDetected readings are still physically measured values; consumers that

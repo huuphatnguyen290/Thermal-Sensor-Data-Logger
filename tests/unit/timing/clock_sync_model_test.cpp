@@ -1,10 +1,10 @@
-#include <gtest/gtest.h>
+#include "thermolog/timing/clock_sync_model.hpp"
 
 #include <cmath>
 #include <cstdlib>
 #include <random>
 
-#include "thermolog/timing/clock_sync_model.hpp"
+#include <gtest/gtest.h>
 
 namespace thermolog {
 namespace {
@@ -81,20 +81,23 @@ TEST(ClockSync, EstimatesOscillatorDrift) {
     // Local oscillator runs 40 ppm slow: reference advances 1.00004 s per local second.
     for (int k = 0; k <= 10; ++k) {
         const std::int64_t mono = k * 600 * kSecond;
-        const auto utc = kEpoch + mono + static_cast<std::int64_t>(std::llround(static_cast<double>(mono) * 40e-6));
+        const auto utc = kEpoch + mono +
+                         static_cast<std::int64_t>(std::llround(static_cast<double>(mono) * 40e-6));
         ASSERT_TRUE(model.observe(sntp(mono, utc)));
     }
     EXPECT_NEAR(model.drift_ppm(), 40.0, 0.01);
     // Prediction 10 minutes ahead is within a few microseconds.
     const std::int64_t mono = 6'600 * kSecond;
-    const auto truth = kEpoch + mono + static_cast<std::int64_t>(std::llround(static_cast<double>(mono) * 40e-6));
+    const auto truth =
+        kEpoch + mono + static_cast<std::int64_t>(std::llround(static_cast<double>(mono) * 40e-6));
     EXPECT_LT(std::llabs(model.to_utc(mono).utc_us - truth), 20);
 }
 
 TEST(ClockSync, ClampsImplausibleDrift) {
     ClockSyncModel model;
     ASSERT_TRUE(model.observe(sntp(0, kEpoch)));
-    ASSERT_TRUE(model.observe(sntp(400 * kSecond, kEpoch + 400 * kSecond + 1'200'000)));  // 3000 ppm
+    ASSERT_TRUE(
+        model.observe(sntp(400 * kSecond, kEpoch + 400 * kSecond + 1'200'000)));  // 3000 ppm
     EXPECT_DOUBLE_EQ(model.drift_ppm(), 200.0);
 }
 
@@ -121,7 +124,8 @@ TEST(ClockSync, StaysStrictlyIncreasingUnderNoisyObservations) {
     // Two simulated hours at 10 Hz with an SNTP exchange every 64 s, oscillator 25 ppm fast.
     for (std::int64_t m = 0; m < 7'200 * kSecond; m += 100'000) {
         if (m >= next_obs) {
-            const auto truth = kEpoch + m - static_cast<std::int64_t>(static_cast<double>(m) * 25e-6);
+            const auto truth =
+                kEpoch + m - static_cast<std::int64_t>(static_cast<double>(m) * 25e-6);
             const auto observed = truth + static_cast<std::int64_t>(noise_us(rng));
             ASSERT_TRUE(model.observe(sntp(m, observed, 20'000)));
             next_obs += 64 * kSecond;

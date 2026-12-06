@@ -15,7 +15,7 @@ DevicePipelineConfig normalized(DevicePipelineConfig config) {
 }  // namespace
 
 DevicePipeline::DevicePipeline(DevicePipelineConfig config, ISensorDriver& driver,
-                             const CalibrationTable& calibration, const ITimeMapper* time_mapper)
+                               const CalibrationTable& calibration, const ITimeMapper* time_mapper)
     : config_(normalized(std::move(config))),
       driver_(driver),
       validator_(config_.validation),

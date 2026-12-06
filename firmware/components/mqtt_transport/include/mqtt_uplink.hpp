@@ -4,9 +4,10 @@
 #include <cstdint>
 #include <string>
 
-#include "mqtt_client.h"
 #include "thermolog/device/device_pipeline.hpp"
 #include "thermolog/uplink/replay_manager.hpp"
+
+#include "mqtt_client.h"
 
 namespace thermolog::fw {
 

@@ -10,9 +10,8 @@
 #include <memory>
 #include <sstream>
 
-#include <sys/stat.h>
-
 #include <gtest/gtest.h>
+#include <sys/stat.h>
 
 #include "thermolog/backend/sqlite.hpp"
 #include "thermolog/protocol/identity.hpp"
@@ -161,8 +160,8 @@ protected:
     std::string telemetry(const char* column) const {
         try {
             Database db(db_path_, Database::Mode::ReadOnly);
-            Statement q(db, std::string("SELECT ") + column +
-                                " FROM device_telemetry WHERE device_id = ?");
+            Statement q(
+                db, std::string("SELECT ") + column + " FROM device_telemetry WHERE device_id = ?");
             q.bind(1, std::string_view(kDevice));
             if (q.step() && !q.is_null(0)) {
                 return q.column_text(0);

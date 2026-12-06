@@ -1,15 +1,15 @@
 #include "thermolog/backend/api/http_server.hpp"
 
+#include <cerrno>
+#include <cstring>
+#include <stdexcept>
+
 #include <arpa/inet.h>
 #include <netinet/in.h>
 #include <poll.h>
 #include <sys/socket.h>
 #include <sys/time.h>
 #include <unistd.h>
-
-#include <cerrno>
-#include <cstring>
-#include <stdexcept>
 
 #include "thermolog/backend/log.hpp"
 
@@ -35,8 +35,8 @@ bool send_all(int fd, const std::string& data) {
 HttpResponse error_response(int status, const char* message) {
     HttpResponse r;
     r.status = status;
-    r.body = std::string(R"({"error":{"status":)") + std::to_string(status) +
-             R"(,"message":")" + message + "\"}}";
+    r.body = std::string(R"({"error":{"status":)") + std::to_string(status) + R"(,"message":")" +
+             message + "\"}}";
     return r;
 }
 
@@ -239,10 +239,10 @@ void HttpServer::serve(int fd, IRequestHandler& handler) {
          {"path", request.path},
          {"status", response.status},
          {"bytes", static_cast<std::uint64_t>(response.body.size())},
-         {"duration_us", static_cast<std::int64_t>(
-                             std::chrono::duration_cast<std::chrono::microseconds>(
-                                 std::chrono::steady_clock::now() - started)
-                                 .count())}});
+         {"duration_us",
+          static_cast<std::int64_t>(std::chrono::duration_cast<std::chrono::microseconds>(
+                                        std::chrono::steady_clock::now() - started)
+                                        .count())}});
 }
 
 }  // namespace thermolog::backend::api

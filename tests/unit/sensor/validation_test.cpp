@@ -1,8 +1,8 @@
-#include <gtest/gtest.h>
+#include "thermolog/sensor/validation.hpp"
 
 #include <cmath>
 
-#include "thermolog/sensor/validation.hpp"
+#include <gtest/gtest.h>
 
 namespace thermolog {
 namespace {

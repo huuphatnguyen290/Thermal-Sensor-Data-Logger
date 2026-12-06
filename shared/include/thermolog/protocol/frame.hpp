@@ -32,7 +32,8 @@ inline constexpr std::uint8_t kMaxClockSyncStatusValue = 3;
 namespace frame_flags {
 inline constexpr std::uint16_t kSimulated = 1U << 0;       // Produced by a simulated driver.
 inline constexpr std::uint16_t kDeadlineMissed = 1U << 1;  // Acquired later than its deadline.
-inline constexpr std::uint16_t kAcceleratedTime = 1U << 2; // Timestamps are synthetic (accelerated sim).
+inline constexpr std::uint16_t kAcceleratedTime =
+    1U << 2;  // Timestamps are synthetic (accelerated sim).
 inline constexpr std::uint16_t kKnownMask = kSimulated | kDeadlineMissed | kAcceleratedTime;
 }  // namespace frame_flags
 
@@ -46,10 +47,12 @@ inline constexpr std::uint16_t kKnownMask = kSimulated | kDeadlineMissed | kAcce
 // (see GapRecord) instead of being silently renumbered.
 struct AcquisitionFrame {
     std::uint64_t sequence = 0;
-    std::int64_t scheduled_monotonic_us = 0;  // Deadline of this slot on the device monotonic clock.
-    std::int64_t acquired_monotonic_us = 0;   // Best estimate of the physical sample instant.
-    std::int64_t utc_timestamp_us = kUtcUnknown;  // Derived from acquired_monotonic_us via the sync model.
-    std::uint32_t timestamp_uncertainty_us = 0;   // Bound on |acquired - true sample instant|.
+    std::int64_t scheduled_monotonic_us =
+        0;                                   // Deadline of this slot on the device monotonic clock.
+    std::int64_t acquired_monotonic_us = 0;  // Best estimate of the physical sample instant.
+    std::int64_t utc_timestamp_us =
+        kUtcUnknown;  // Derived from acquired_monotonic_us via the sync model.
+    std::uint32_t timestamp_uncertainty_us = 0;  // Bound on |acquired - true sample instant|.
     ClockSyncStatus clock_status = ClockSyncStatus::Unsynchronized;
     std::uint16_t flags = 0;
     std::uint16_t fault_channel_mask = 0;  // Channels flagged by on-device fault detection.

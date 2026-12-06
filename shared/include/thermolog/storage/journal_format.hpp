@@ -55,12 +55,11 @@ struct SegmentHeader {
 };
 
 bool encode_segment_header(const SegmentHeader& header, std::uint8_t (&out)[kSegmentHeaderSize]);
-DecodeError decode_segment_header(const std::uint8_t* data, std::size_t length,
-                                  SegmentHeader& out);
+DecodeError decode_segment_header(const std::uint8_t* data, std::size_t length, SegmentHeader& out);
 
 // Writes one entry wrapping an encoded record. Returns bytes written or 0.
-std::size_t encode_entry(const std::uint8_t* record, std::size_t record_length,
-                         std::uint8_t* out, std::size_t capacity);
+std::size_t encode_entry(const std::uint8_t* record, std::size_t record_length, std::uint8_t* out,
+                         std::size_t capacity);
 
 struct EntryView {
     const std::uint8_t* record = nullptr;

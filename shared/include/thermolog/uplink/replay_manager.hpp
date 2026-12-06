@@ -34,7 +34,7 @@ struct ReplayStats {
     std::uint64_t records_published = 0;
     std::uint64_t frames_published = 0;
     std::uint64_t republished_records = 0;  // Records sent again after a rewind.
-    std::uint64_t publish_rejections = 0;    // Transport refused a batch.
+    std::uint64_t publish_rejections = 0;   // Transport refused a batch.
     std::uint64_t acks_received = 0;
     std::uint64_t acks_advanced = 0;
     std::uint64_t ack_timeouts = 0;

@@ -40,10 +40,10 @@ std::optional<std::string> percent_decode(std::string_view text, bool plus_is_sp
 
 enum class ParseResult {
     Ok,
-    Incomplete,     // Need more bytes: the header block has not ended yet.
-    BadRequest,     // Malformed request line, header or escape.
-    TooLarge,       // Header block over the limit.
-    BadVersion,     // Not HTTP/1.0 or HTTP/1.1.
+    Incomplete,  // Need more bytes: the header block has not ended yet.
+    BadRequest,  // Malformed request line, header or escape.
+    TooLarge,    // Header block over the limit.
+    BadVersion,  // Not HTTP/1.0 or HTTP/1.1.
 };
 
 // Parses the request head (request line and headers) from `data`. Bodies are

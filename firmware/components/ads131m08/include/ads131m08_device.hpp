@@ -2,9 +2,10 @@
 
 #include <cstdint>
 
+#include "thermolog/sensor/ads131m08.hpp"
+
 #include "driver/spi_master.h"
 #include "esp_err.h"
-#include "thermolog/sensor/ads131m08.hpp"
 
 namespace thermolog::fw {
 

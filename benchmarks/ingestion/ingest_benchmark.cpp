@@ -125,8 +125,8 @@ Result run(const std::string& dir, std::size_t tx_size, bool sync_full, int devi
     Result r;
     r.tx_size = tx_size;
     r.sync_full = sync_full;
-    const std::string db = dir + "/ingest-" + std::to_string(tx_size) +
-                           (sync_full ? "-full" : "-normal") + ".db";
+    const std::string db =
+        dir + "/ingest-" + std::to_string(tx_size) + (sync_full ? "-full" : "-normal") + ".db";
     for (const char* suffix : {"", "-wal", "-shm"}) {
         std::filesystem::remove(db + suffix);
     }
@@ -166,8 +166,8 @@ Result run(const std::string& dir, std::size_t tx_size, bool sync_full, int devi
         WaitableAcks acks;
         IngestionPipeline pipeline(config, acks);
         pipeline.start();
-        const auto payloads = make_payloads(1, batch_frames * static_cast<std::uint64_t>(latency_samples),
-                                            batch_frames, 1000);
+        const auto payloads = make_payloads(
+            1, batch_frames * static_cast<std::uint64_t>(latency_samples), batch_frames, 1000);
         for (const Payload& p : payloads) {
             const std::uint64_t before = acks.count();
             const auto t0 = Clock::now();
@@ -244,8 +244,8 @@ int main(int argc, char** argv) {
     std::vector<Result> results;
     for (const bool full : {true, false}) {
         for (const std::size_t tx : tx_sizes) {
-            std::cerr << "tx_size=" << tx << " synchronous=" << (full ? "FULL" : "NORMAL")
-                      << " ..." << std::flush;
+            std::cerr << "tx_size=" << tx << " synchronous=" << (full ? "FULL" : "NORMAL") << " ..."
+                      << std::flush;
             results.push_back(
                 run(dir, tx, full, devices, frames_per_device, batch_frames, latency_samples));
             const Result& r = results.back();
@@ -288,14 +288,13 @@ int main(int argc, char** argv) {
             "\"p99\": %.3f, \"max\": %.3f}, \"status\": \"%s\"}%s\n",
             r.tx_size, r.sync_full ? "FULL" : "NORMAL", static_cast<unsigned long long>(r.frames),
             r.seconds, fps, fps * 16.0, static_cast<unsigned long long>(r.transactions),
-            r.transactions > 0
-                ? static_cast<double>(r.frames) / static_cast<double>(batch_frames) /
-                      static_cast<double>(r.transactions)
-                : 0.0,
+            r.transactions > 0 ? static_cast<double>(r.frames) / static_cast<double>(batch_frames) /
+                                     static_cast<double>(r.transactions)
+                               : 0.0,
             static_cast<double>(r.max_tx_us) / 1000.0, r.queue_high_water,
             percentile(r.latency_ms, 0.5), percentile(r.latency_ms, 0.95),
-            percentile(r.latency_ms, 0.99), percentile(r.latency_ms, 1.0),
-            r.ok ? "pass" : "fail", i + 1 < results.size() ? "," : "");
+            percentile(r.latency_ms, 0.99), percentile(r.latency_ms, 1.0), r.ok ? "pass" : "fail",
+            i + 1 < results.size() ? "," : "");
         json << line;
     }
     json << "  ],\n  \"status\": \"" << (all_ok ? "pass" : "fail") << "\"\n}\n";

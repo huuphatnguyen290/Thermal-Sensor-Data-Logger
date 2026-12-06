@@ -1,12 +1,12 @@
 #include "thermolog/backend/log.hpp"
 
-#include <unistd.h>
-
 #include <atomic>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <ctime>
+
+#include <unistd.h>
 
 #include "thermolog/protocol/frame_json.hpp"
 
@@ -41,7 +41,9 @@ LogValue::LogValue(double v) : quoted(false) {
     text = buf;
 }
 
-void set_log_level(LogLevel level) { g_level.store(static_cast<int>(level)); }
+void set_log_level(LogLevel level) {
+    g_level.store(static_cast<int>(level));
+}
 
 std::int64_t now_utc_us() {
     using namespace std::chrono;

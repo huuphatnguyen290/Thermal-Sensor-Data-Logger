@@ -1,6 +1,6 @@
-#include <gtest/gtest.h>
-
 #include "thermolog/storage/journal_format.hpp"
+
+#include <gtest/gtest.h>
 
 namespace thermolog {
 namespace {

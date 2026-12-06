@@ -4,8 +4,9 @@
 #include <cstdint>
 #include <mutex>
 
-#include "esp_event.h"
 #include "thermolog/uplink/connection_manager.hpp"
+
+#include "esp_event.h"
 
 namespace thermolog::fw {
 

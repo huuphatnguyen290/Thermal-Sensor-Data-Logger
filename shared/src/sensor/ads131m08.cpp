@@ -6,14 +6,12 @@ namespace thermolog::ads131m08 {
 
 std::uint16_t read_register_command(std::uint8_t address, std::uint8_t count) {
     // 101a aaaa annn nnnn: n = count - 1.
-    return static_cast<std::uint16_t>(0xA000U | ((address & 0x3FU) << 7) |
-                                      ((count - 1U) & 0x7FU));
+    return static_cast<std::uint16_t>(0xA000U | ((address & 0x3FU) << 7) | ((count - 1U) & 0x7FU));
 }
 
 std::uint16_t write_register_command(std::uint8_t address, std::uint8_t count) {
     // 011a aaaa annn nnnn.
-    return static_cast<std::uint16_t>(0x6000U | ((address & 0x3FU) << 7) |
-                                      ((count - 1U) & 0x7FU));
+    return static_cast<std::uint16_t>(0x6000U | ((address & 0x3FU) << 7) | ((count - 1U) & 0x7FU));
 }
 
 bool is_ads131m08_id(std::uint16_t id_register) {
@@ -22,14 +20,22 @@ bool is_ads131m08_id(std::uint16_t id_register) {
 
 std::uint32_t osr_value(Osr osr) {
     switch (osr) {
-        case Osr::X128: return 128;
-        case Osr::X256: return 256;
-        case Osr::X512: return 512;
-        case Osr::X1024: return 1024;
-        case Osr::X2048: return 2048;
-        case Osr::X4096: return 4096;
-        case Osr::X8192: return 8192;
-        case Osr::X16256: return 16256;
+        case Osr::X128:
+            return 128;
+        case Osr::X256:
+            return 256;
+        case Osr::X512:
+            return 512;
+        case Osr::X1024:
+            return 1024;
+        case Osr::X2048:
+            return 2048;
+        case Osr::X4096:
+            return 4096;
+        case Osr::X8192:
+            return 8192;
+        case Osr::X16256:
+            return 16256;
     }
     return 1024;
 }

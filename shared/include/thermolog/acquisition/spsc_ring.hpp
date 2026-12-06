@@ -35,7 +35,8 @@ public:
         head_.store(head + 1, std::memory_order_release);
         const std::uint32_t used = head + 1 - tail;
         std::uint32_t hw = high_water_.load(std::memory_order_relaxed);
-        while (used > hw && !high_water_.compare_exchange_weak(hw, used, std::memory_order_relaxed)) {
+        while (used > hw &&
+               !high_water_.compare_exchange_weak(hw, used, std::memory_order_relaxed)) {
         }
         return true;
     }

@@ -1,9 +1,10 @@
-#include <gtest/gtest.h>
+#include "thermolog/protocol/record_codec.hpp"
 
 #include <vector>
 
+#include <gtest/gtest.h>
+
 #include "thermolog/protocol/crc32c.hpp"
-#include "thermolog/protocol/record_codec.hpp"
 
 namespace thermolog {
 namespace {
@@ -152,8 +153,7 @@ TEST(RecordCodec, RejectsOutOfRangeEnumsEvenWithValidChecksum) {
     std::copy(buf, buf + kFrameRecordSize, bad_channels);
     bad_channels[2] = 8;
     reseal(bad_channels, kFrameRecordSize);
-    EXPECT_EQ(decode_record(bad_channels, kFrameRecordSize, out).error,
-              DecodeError::InvalidField);
+    EXPECT_EQ(decode_record(bad_channels, kFrameRecordSize, out).error, DecodeError::InvalidField);
 }
 
 TEST(RecordCodec, RejectsEmptyOrOverflowingGap) {

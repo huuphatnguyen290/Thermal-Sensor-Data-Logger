@@ -2,9 +2,10 @@
 
 #include <cstring>
 
-#include "esp_log.h"
 #include "thermolog/protocol/ack.hpp"
 #include "thermolog/protocol/topics.hpp"
+
+#include "esp_log.h"
 
 namespace thermolog::fw {
 
@@ -122,9 +123,10 @@ void MqttUplink::handle(esp_mqtt_event_handle_t event) {
             break;
         }
         case MQTT_EVENT_ERROR:
-            ESP_LOGW(kTag, "error type %d", event->error_handle != nullptr
-                                                ? static_cast<int>(event->error_handle->error_type)
-                                                : -1);
+            ESP_LOGW(kTag, "error type %d",
+                     event->error_handle != nullptr
+                         ? static_cast<int>(event->error_handle->error_type)
+                         : -1);
             break;
         default:
             break;

@@ -3,12 +3,13 @@
 #include <cinttypes>
 #include <cstdio>
 
-#include "esp_heap_caps.h"
-#include "esp_system.h"
-#include "esp_timer.h"
 #include "thermolog/protocol/frame.hpp"
 #include "thermolog/protocol/frame_json.hpp"
 #include "thermolog/protocol/identity.hpp"
+
+#include "esp_heap_caps.h"
+#include "esp_system.h"
+#include "esp_timer.h"
 
 namespace thermolog::fw {
 

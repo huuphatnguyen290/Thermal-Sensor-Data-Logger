@@ -1,8 +1,9 @@
-#include <gtest/gtest.h>
+#include "thermolog/acquisition/frame_assembler.hpp"
 
 #include <thread>
 
-#include "thermolog/acquisition/frame_assembler.hpp"
+#include <gtest/gtest.h>
+
 #include "thermolog/acquisition/spsc_ring.hpp"
 
 namespace thermolog {

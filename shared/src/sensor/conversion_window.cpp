@@ -6,8 +6,8 @@
 
 namespace thermolog {
 
-void ConversionWindow::add(std::size_t first_channel, const std::int32_t* codes,
-                           std::size_t count, bool crc_ok, std::int64_t /*drdy_us*/) {
+void ConversionWindow::add(std::size_t first_channel, const std::int32_t* codes, std::size_t count,
+                           bool crc_ok, std::int64_t /*drdy_us*/) {
     for (std::size_t i = 0; i < count && first_channel + i < kChannelCount; ++i) {
         ChannelSum& ch = current_.channels[first_channel + i];
         if (!crc_ok) {
@@ -53,8 +53,8 @@ void convert_window(const ConversionWindow::Snapshot& window, const Thermocouple
         return;
     }
     const double half_window_us = static_cast<double>(window.last_us - window.first_us) / 2.0;
-    sample_timestamp_us =
-        window.first_us + static_cast<std::int64_t>(std::llround(half_window_us - fe.group_delay_us));
+    sample_timestamp_us = window.first_us + static_cast<std::int64_t>(
+                                                std::llround(half_window_us - fe.group_delay_us));
     sample_uncertainty_us =
         static_cast<std::uint32_t>(std::lround(std::ceil(half_window_us))) + fe.drdy_latency_us;
 
@@ -86,8 +86,8 @@ void convert_window(const ConversionWindow::Snapshot& window, const Thermocouple
         }
         const double mean_code = static_cast<double>(sum.code_sum) / static_cast<double>(sum.count);
         double temperature = 0.0;
-        if (type_k_compensated_temperature(mean_code * mv_per_code, cold_junction_c,
-                                           temperature) != ConversionStatus::Ok) {
+        if (type_k_compensated_temperature(mean_code * mv_per_code, cold_junction_c, temperature) !=
+            ConversionStatus::Ok) {
             r.hw_flags |= hw_flags::kConversionRange;
             continue;
         }
