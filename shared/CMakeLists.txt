@@ -12,6 +12,7 @@ add_library(thermolog_shared STATIC
     src/protocol/record_codec.cpp
     src/protocol/topics.cpp
     src/sensor/adc_scaling.cpp
+    src/sensor/calibration.cpp
     src/sensor/thermocouple.cpp
     src/util/json.cpp
 )
