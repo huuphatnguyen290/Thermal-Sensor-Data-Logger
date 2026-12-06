@@ -14,6 +14,7 @@ add_library(thermolog_shared STATIC
     src/sensor/adc_scaling.cpp
     src/sensor/calibration.cpp
     src/sensor/thermocouple.cpp
+    src/sensor/validation.cpp
     src/util/json.cpp
 )
 add_library(thermolog::shared ALIAS thermolog_shared)
