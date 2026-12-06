@@ -1,9 +1,9 @@
 #include "thermolog/fault/neighbor_drift_detector.hpp"
 
-#include <gtest/gtest.h>
-
 #include <fstream>
 #include <sstream>
+
+#include <gtest/gtest.h>
 
 namespace thermolog {
 namespace {
@@ -278,6 +278,42 @@ TEST(NeighborDriftDetector, MultipleFaultsWithEnoughHealthyNeighbours) {
     EXPECT_EQ(r.fault_mask, (1U << 5) | (1U << 10) | (1U << 3));
     EXPECT_EQ(detector.machine(5).incident().fault_class, FaultClass::SensorDrift);
     EXPECT_EQ(detector.machine(10).incident().fault_class, FaultClass::SensorDrift);
+}
+
+// Regression: acceptance seeds 2009 and 2019 of the fault benchmark. A healthy
+// sensor whose neighbours are mostly faulty must not be blamed for the shift
+// of its (corrupted) median reference.
+TEST(NeighborDriftDetector, HealthySensorWithMostlyFaultyNeighboursIsNotBlamed) {
+    struct Case {
+        std::array<std::size_t, 3> faulty;
+        std::size_t bystander;
+    };
+    for (const Case& c : {Case{{1, 6, 15}, 2}, Case{{1, 14, 4}, 0}}) {
+        NeighborDriftDetector detector(FaultDetectionConfig::default_grid());
+        DetectionResult r;
+        for (std::uint64_t s = 0; s < 100; ++s) {
+            AcquisitionFrame frame = uniform_frame(s);
+            for (std::size_t ch : c.faulty) {
+                frame.temperatures_mc[ch] += 3'000;
+            }
+            ASSERT_TRUE(detector.process(frame, r));
+        }
+        for (std::size_t ch : c.faulty) {
+            EXPECT_TRUE(detector.machine(ch).has_incident()) << "channel " << ch;
+        }
+        EXPECT_FALSE(detector.machine(c.bystander).has_incident()) << "bystander " << c.bystander;
+        EXPECT_EQ(r.fault_mask, (1U << c.faulty[0]) | (1U << c.faulty[1]) | (1U << c.faulty[2]));
+    }
+}
+
+TEST(NeighborDriftDetector, LargeFaultDoesNotImplicateCornerNeighbour) {
+    // Corner 0 references only channels 1 and 4; a +5 C fault on 1 moves
+    // that two-point median by 2.5 C.
+    NeighborDriftDetector detector(FaultDetectionConfig::default_grid());
+    const auto r = feed(detector, 0, 100, 1, 5'000);
+    EXPECT_TRUE(detector.machine(1).has_incident());
+    EXPECT_FALSE(detector.machine(0).has_incident());
+    EXPECT_EQ(r.fault_mask, 1U << 1);
 }
 
 TEST(NeighborDriftDetector, FaultedSensorIsExcludedFromNeighbourReferences) {
