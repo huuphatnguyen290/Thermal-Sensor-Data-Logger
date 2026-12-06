@@ -4,6 +4,7 @@
 
 add_library(thermolog_shared STATIC
     src/acquisition/deadline_scheduler.cpp
+    src/acquisition/frame_assembler.cpp
     src/protocol/ack.cpp
     src/protocol/batch_codec.cpp
     src/protocol/crc32c.cpp
