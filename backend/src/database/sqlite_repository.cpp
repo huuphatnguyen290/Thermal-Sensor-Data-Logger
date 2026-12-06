@@ -68,7 +68,25 @@ SqliteRepository::SqliteRepository(const std::string& path, const DatabaseOption
       frame_exists_(db_, "SELECT 1 FROM frames WHERE boot_key = ? AND frame_sequence = ?"),
       gap_at_(db_, "SELECT count FROM frame_gaps WHERE boot_key = ? AND first_sequence = ?"),
       update_next_expected_(db_,
-                            "UPDATE boots SET next_expected_sequence = ? WHERE boot_key = ?") {}
+                            "UPDATE boots SET next_expected_sequence = ? WHERE boot_key = ?"),
+      insert_device_(db_,
+                     "INSERT OR IGNORE INTO devices (device_id, name, registered_at_us) "
+                     "VALUES (?1, ?1, ?2)"),
+      upsert_health_(db_,
+                     "INSERT INTO device_telemetry (device_id, health_json, health_received_at_us) "
+                     "VALUES (?, ?, ?) ON CONFLICT (device_id) DO UPDATE SET "
+                     "health_json = excluded.health_json, "
+                     "health_received_at_us = excluded.health_received_at_us "
+                     "WHERE excluded.health_received_at_us >= "
+                     "COALESCE(device_telemetry.health_received_at_us, 0)"),
+      upsert_state_(db_,
+                    "INSERT INTO device_telemetry (device_id, connection_state, state_json, "
+                    "state_received_at_us) VALUES (?, ?, ?, ?) ON CONFLICT (device_id) DO UPDATE SET "
+                    "connection_state = excluded.connection_state, "
+                    "state_json = excluded.state_json, "
+                    "state_received_at_us = excluded.state_received_at_us "
+                    "WHERE excluded.state_received_at_us >= "
+                    "COALESCE(device_telemetry.state_received_at_us, 0)") {}
 
 std::int64_t SqliteRepository::ensure_boot(const std::string& device_id, std::uint64_t boot_id,
                                            std::int64_t now_us) {
@@ -215,6 +233,24 @@ std::vector<StoreResult> SqliteRepository::store(const std::vector<const Decoded
     // caller acknowledge anything in `results`.
     tx.commit();
     return results;
+}
+
+void SqliteRepository::store_telemetry(const std::vector<TelemetryRecord>& records) {
+    Transaction tx(db_);
+    for (const TelemetryRecord& r : records) {
+        if (r.kind == TelemetryRecord::Kind::Health) {
+            upsert_device_.bind(1, r.device_id).bind(2, r.received_at_us).run();
+            upsert_health_.bind(1, r.device_id).bind(2, r.json).bind(3, r.received_at_us).run();
+        } else {
+            insert_device_.bind(1, r.device_id).bind(2, r.received_at_us).run();
+            upsert_state_.bind(1, r.device_id)
+                .bind(2, r.connection_state)
+                .bind(3, r.json)
+                .bind(4, r.received_at_us)
+                .run();
+        }
+    }
+    tx.commit();
 }
 
 StoreResult SqliteRepository::store_one(const DecodedBatch& batch, std::int64_t received_at_us) {

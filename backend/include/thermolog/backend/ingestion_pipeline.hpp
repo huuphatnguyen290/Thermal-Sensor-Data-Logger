@@ -12,6 +12,7 @@
 #include "thermolog/backend/fault_engine.hpp"
 #include "thermolog/backend/sqlite_repository.hpp"
 #include "thermolog/protocol/ack.hpp"
+#include "thermolog/protocol/topics.hpp"
 
 namespace thermolog::backend {
 
@@ -60,6 +61,9 @@ struct IngestionMetrics {
     std::atomic<std::uint64_t> faults_detected{0};
     std::atomic<std::uint64_t> faults_resolved{0};
     std::atomic<std::uint64_t> fault_evaluation_failures{0};
+    std::atomic<std::uint64_t> telemetry_stored{0};
+    std::atomic<std::uint64_t> telemetry_rejected{0};
+    std::atomic<std::uint64_t> telemetry_failures{0};
 };
 
 // Receives raw `samples` payloads, persists them through a single writer
@@ -89,6 +93,14 @@ public:
     // full (the caller should let the MQTT client redeliver later).
     bool submit(std::string device_id_from_topic, std::vector<std::uint8_t> payload);
 
+    // Same, for a device `health` or `status` JSON message. Telemetry shares
+    // the writer thread but is never acknowledged to the device.
+    bool submit(std::string device_id_from_topic, TopicKind kind,
+                std::vector<std::uint8_t> payload);
+
+    // Largest telemetry document accepted, in bytes.
+    static constexpr std::size_t kMaxTelemetryBytes = 16 * 1024;
+
     const IngestionMetrics& metrics() const { return metrics_; }
     std::size_t queue_depth() const { return queue_.size(); }
     std::size_t queue_high_water() const { return queue_.high_water_mark(); }
@@ -98,10 +110,12 @@ private:
         std::string device_id;
         std::vector<std::uint8_t> payload;
         std::int64_t received_at_us = 0;
+        TopicKind kind = TopicKind::Samples;
     };
 
     void run();
     void process(std::vector<Message>& messages);
+    void store_telemetry(const std::vector<Message>& messages);
     void evaluate_faults(const std::vector<std::pair<std::string, std::uint64_t>>& boots);
     void evaluate_pending_faults();
     void publish_fault_events(const std::vector<FaultEvent>& events);

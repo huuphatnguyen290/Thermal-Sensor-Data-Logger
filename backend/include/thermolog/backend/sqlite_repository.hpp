@@ -25,6 +25,17 @@ struct StoreResult {
     std::uint64_t next_expected_sequence = 0;
 };
 
+// Latest device-reported telemetry (health snapshot or connection status).
+// `json` must already be validated; it is stored verbatim.
+struct TelemetryRecord {
+    enum class Kind { Health, Status };
+    Kind kind = Kind::Health;
+    std::string device_id;
+    std::string json;
+    std::string connection_state;  // Status only: "online" or "offline".
+    std::int64_t received_at_us = 0;
+};
+
 // Single-writer SQLite persistence for device batches.
 //
 // Duplicate safety: a frame is identified by (device_id, boot_id, sequence).
@@ -44,6 +55,11 @@ public:
                                    std::int64_t received_at_us);
 
     StoreResult store_one(const DecodedBatch& batch, std::int64_t received_at_us);
+
+    // Upserts the newest health / status per device in one transaction. An
+    // older record never replaces a newer one. A status alone (it may be the
+    // broker-published will) does not count as the device being seen.
+    void store_telemetry(const std::vector<TelemetryRecord>& records);
 
     // Current acknowledgment boundary (0 if the boot is unknown).
     std::uint64_t next_expected_sequence(const std::string& device_id, std::uint64_t boot_id);
@@ -71,6 +87,9 @@ private:
     Statement frame_exists_;
     Statement gap_at_;
     Statement update_next_expected_;
+    Statement insert_device_;
+    Statement upsert_health_;
+    Statement upsert_state_;
 };
 
 }  // namespace thermolog::backend

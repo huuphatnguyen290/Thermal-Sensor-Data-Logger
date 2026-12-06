@@ -5,6 +5,7 @@
 
 #include "thermolog/backend/log.hpp"
 #include "thermolog/protocol/identity.hpp"
+#include "thermolog/util/json.hpp"
 
 namespace thermolog::backend {
 
@@ -42,8 +43,13 @@ void IngestionPipeline::stop() {
 
 bool IngestionPipeline::submit(std::string device_id_from_topic,
                                std::vector<std::uint8_t> payload) {
+    return submit(std::move(device_id_from_topic), TopicKind::Samples, std::move(payload));
+}
+
+bool IngestionPipeline::submit(std::string device_id_from_topic, TopicKind kind,
+                               std::vector<std::uint8_t> payload) {
     metrics_.messages_received.fetch_add(1, std::memory_order_relaxed);
-    Message m{std::move(device_id_from_topic), std::move(payload), now_utc_us()};
+    Message m{std::move(device_id_from_topic), std::move(payload), now_utc_us(), kind};
     if (!queue_.try_push(std::move(m))) {
         metrics_.messages_rejected_full.fetch_add(1, std::memory_order_relaxed);
         return false;
@@ -129,10 +135,58 @@ void IngestionPipeline::publish_fault_events(const std::vector<FaultEvent>& even
     }
 }
 
+void IngestionPipeline::store_telemetry(const std::vector<Message>& messages) {
+    std::vector<TelemetryRecord> records;
+    for (const Message& m : messages) {
+        if (m.kind != TopicKind::Health && m.kind != TopicKind::Status) {
+            continue;
+        }
+        const std::string_view text(reinterpret_cast<const char*>(m.payload.data()),
+                                    m.payload.size());
+        JsonParseError error;
+        const JsonValue doc = text.size() <= kMaxTelemetryBytes ? parse_json(text, error)
+                                                                : JsonValue{};
+        TelemetryRecord r;
+        r.device_id = m.device_id;
+        r.received_at_us = m.received_at_us;
+        r.json.assign(text);
+        bool valid = doc.is_object();
+        if (m.kind == TopicKind::Status) {
+            r.kind = TelemetryRecord::Kind::Status;
+            r.connection_state = doc.get_string("state", "");
+            valid = valid && (r.connection_state == "online" || r.connection_state == "offline");
+        }
+        if (!valid) {
+            metrics_.telemetry_rejected.fetch_add(1, std::memory_order_relaxed);
+            log_warn("telemetry_rejected",
+                     {{"device", m.device_id},
+                      {"topic", topic_suffix(m.kind)},
+                      {"bytes", static_cast<std::uint64_t>(m.payload.size())}});
+            continue;
+        }
+        records.push_back(std::move(r));
+    }
+    if (records.empty()) {
+        return;
+    }
+    try {
+        repository_->store_telemetry(records);
+        metrics_.telemetry_stored.fetch_add(records.size(), std::memory_order_relaxed);
+    } catch (const SqliteError& e) {
+        // Telemetry is a latest-value snapshot; the next report replaces it.
+        metrics_.telemetry_failures.fetch_add(1, std::memory_order_relaxed);
+        log_error("telemetry_store_failed", {{"error", e.what()}});
+    }
+}
+
 void IngestionPipeline::process(std::vector<Message>& messages) {
+    store_telemetry(messages);
     std::vector<DecodedBatch> batches;
     batches.reserve(messages.size());
     for (const Message& m : messages) {
+        if (m.kind != TopicKind::Samples) {
+            continue;
+        }
         DecodedBatch batch;
         const auto result = decode_batch(m.payload.data(), m.payload.size(), batch);
         if (result.error != DecodeError::None) {
