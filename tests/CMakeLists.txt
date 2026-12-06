@@ -13,7 +13,7 @@ function(thermolog_add_test name)
         set(ARG_LABELS unit)
     endif()
     gtest_discover_tests(${name}
-        PROPERTIES LABELS "${ARG_LABELS}"
+        PROPERTIES LABELS "${ARG_LABELS}" TIMEOUT 300
         DISCOVERY_TIMEOUT 30)
 endfunction()
 
@@ -88,4 +88,23 @@ if(THERMOLOG_BUILD_BACKEND)
         SOURCES
             unit/sim/virtual_device_pipeline_test.cpp
         LIBS thermolog::sim thermolog::backend_core)
+endif()
+
+# Integration tests: real Mosquitto, thermolog-ingest and
+# thermolog-virtual-device processes. Run with `ctest --preset integration`.
+if(THERMOLOG_BUILD_BACKEND)
+    find_program(MOSQUITTO_EXECUTABLE mosquitto PATHS /usr/sbin /usr/local/sbin)
+    if(NOT MOSQUITTO_EXECUTABLE)
+        set(MOSQUITTO_EXECUTABLE "/usr/sbin/mosquitto")
+    endif()
+    thermolog_add_test(integration_tests
+        SOURCES
+            integration/end_to_end_test.cpp
+        LIBS thermolog::backend_core
+        LABELS integration)
+    target_compile_definitions(integration_tests PRIVATE
+        MOSQUITTO_BIN="${MOSQUITTO_EXECUTABLE}"
+        THERMOLOG_INGEST_BIN="$<TARGET_FILE:thermolog-ingest>"
+        THERMOLOG_DEVICE_BIN="$<TARGET_FILE:thermolog-virtual-device>")
+    add_dependencies(integration_tests thermolog-ingest thermolog-virtual-device)
 endif()
