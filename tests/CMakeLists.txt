@@ -28,3 +28,8 @@ thermolog_add_test(sensor_tests
         unit/sensor/adc_scaling_test.cpp
         unit/sensor/thermocouple_test.cpp
     LIBS thermolog::shared)
+
+thermolog_add_test(util_tests
+    SOURCES
+        unit/util/json_test.cpp
+    LIBS thermolog::shared)
