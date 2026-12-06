@@ -157,6 +157,20 @@ protected:
         return s;
     }
 
+    std::string telemetry(const char* column) const {
+        try {
+            Database db(db_path_, Database::Mode::ReadOnly);
+            Statement q(db, std::string("SELECT ") + column +
+                                " FROM device_telemetry WHERE device_id = ?");
+            q.bind(1, std::string_view(kDevice));
+            if (q.step() && !q.is_null(0)) {
+                return q.column_text(0);
+            }
+        } catch (const std::exception&) {
+        }
+        return {};
+    }
+
     // Exactly frames 0..n-1 of the boot, each once, all 16 channels, no gaps.
     void expect_complete(std::uint64_t boot, std::int64_t n) const {
         const BootSummary s = summary(boot);
@@ -179,10 +193,13 @@ protected:
 TEST_F(EndToEnd, DeliversEveryFrameOnce) {
     start_broker();
     start_ingest();
-    auto device = start_device(0x1001, 60.0, 30.0);
+    auto device = start_device(0x1001, 60.0, 30.0, {"--health-interval", "0.5"});
     EXPECT_EQ(device->wait_for_exit(120s), 0) << "device did not drain its journal";
     ASSERT_TRUE(wait_until([&] { return summary(0x1001).frames == 600; }, 10s));
     expect_complete(0x1001, 600);
+    // Telemetry: the last health snapshot, and the clean-shutdown status.
+    EXPECT_TRUE(wait_until([&] { return telemetry("connection_state") == "offline"; }, 10s));
+    EXPECT_NE(telemetry("health_json").find("\"deviceId\":\"it-dev-1\""), std::string::npos);
 }
 
 TEST_F(EndToEnd, BrokerRestartLosesNothing) {
