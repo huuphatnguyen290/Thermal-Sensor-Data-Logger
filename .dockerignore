@@ -1,0 +1,9 @@
+build/
+.git/
+firmware/build/
+firmware/managed_components/
+**/*.db
+**/*.db-wal
+**/*.db-shm
+spool/
+data/
