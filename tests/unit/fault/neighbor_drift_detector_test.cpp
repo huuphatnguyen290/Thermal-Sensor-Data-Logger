@@ -2,6 +2,9 @@
 
 #include <gtest/gtest.h>
 
+#include <fstream>
+#include <sstream>
+
 namespace thermolog {
 namespace {
 
@@ -96,6 +99,20 @@ TEST(DetectionConfig, RejectsInvalidConfigurationAtomically) {
         EXPECT_EQ(config.channels[3].neighbor_count, 2) << text;
         EXPECT_DOUBLE_EQ(config.channels[0].recovery_threshold_celsius, 1.5) << text;
     }
+}
+
+TEST(DetectionConfig, ExampleFileIsValid) {
+    std::ifstream in(std::string(THERMOLOG_SOURCE_DIR) + "/configs/fault_detection.example.json");
+    ASSERT_TRUE(in.good());
+    std::stringstream text;
+    text << in.rdbuf();
+    JsonParseError perr;
+    const JsonValue doc = parse_json(text.str(), perr);
+    ASSERT_FALSE(perr.failed) << perr.message;
+    auto config = FaultDetectionConfig::default_grid();
+    std::string error;
+    EXPECT_TRUE(config.load_json(doc, error)) << error;
+    EXPECT_EQ(config.channels[0].minimum_valid_neighbors, 2);
 }
 
 TEST(NeighborReference, MedianOfOddAndEvenNeighbourSets) {
