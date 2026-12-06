@@ -22,6 +22,7 @@
 #include "thermolog/backend/mqtt_client.hpp"
 #include "thermolog/protocol/identity.hpp"
 #include "thermolog/protocol/topics.hpp"
+#include "thermolog/sim/fault_injection.hpp"
 #include "thermolog/sim/scene_config.hpp"
 #include "thermolog/sim/simulated_driver.hpp"
 #include "thermolog/sim/virtual_device.hpp"
@@ -50,6 +51,7 @@ struct Options {
     std::string device_id = "sim-001";
     std::string broker = "tcp://localhost:1883";
     std::string scene_path;
+    std::string faults_path;
     std::string calibration_path;
     std::string spool = "spool";
     std::uint64_t capacity_mb = 256;
@@ -103,6 +105,8 @@ bool parse_args(int argc, char** argv, Options& o) {
             o.scene_path = value();
         } else if (arg == "--calibration") {
             o.calibration_path = value();
+        } else if (arg == "--faults") {
+            o.faults_path = value();
         } else if (arg == "--spool") {
             o.spool = value();
         } else if (arg == "--capacity-mb") {
@@ -242,7 +246,15 @@ int main(int argc, char** argv) {
     }
 
     const ThermalModel model(scene);
-    SimulatedThermocoupleDriver driver(model);
+    FaultSchedule faults;
+    if (!opt.faults_path.empty()) {
+        JsonValue doc;
+        if (!load_json_file(opt.faults_path, doc, error) || !faults.load_json(doc, error)) {
+            log_error("fault_schedule_invalid", {{"error", error}});
+            return 2;
+        }
+    }
+    FaultInjectingDriver driver(model, faults);
 
     // Device monotonic clock: microseconds since this process started, like
     // esp_timer_get_time() counts from boot.
@@ -333,6 +345,7 @@ int main(int argc, char** argv) {
     }
 
     std::uint64_t accel_slot = 0;
+    bool network_up = true;
     const auto accel_start = std::chrono::steady_clock::now();
     auto next_health = std::chrono::steady_clock::now();
     std::chrono::steady_clock::time_point drain_deadline{};
@@ -358,6 +371,22 @@ int main(int argc, char** argv) {
             }
         }
         device.store();
+        // Scheduled network outages (device time): the client really
+        // disconnects and frames spool in the journal until it reconnects.
+        const std::int64_t device_now_us =
+            opt.accelerated ? static_cast<std::int64_t>(accel_slot) * config.period_us
+                            : monotonic_us() - config.start_us;
+        const bool outage = faults.network_down_at(static_cast<double>(device_now_us) * 1e-6);
+        if (outage && network_up) {
+            network_up = false;
+            client.stop();
+            device.post_connection_state(false);
+            log_warn("network_outage_started", {{"device_time_s", device_now_us / 1'000'000}});
+        } else if (!outage && !network_up) {
+            network_up = true;
+            client.start();
+            log_info("network_outage_ended", {{"device_time_s", device_now_us / 1'000'000}});
+        }
         device.poll_uplink(monotonic_us(), transport);
 
         const auto now = std::chrono::steady_clock::now();
