@@ -71,5 +71,6 @@ endif()
 
 thermolog_add_test(sim_tests
     SOURCES
+        unit/sim/simulated_driver_test.cpp
         unit/sim/thermal_model_test.cpp
     LIBS thermolog::sim)
