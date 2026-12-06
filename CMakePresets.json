@@ -1,0 +1,68 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": { "major": 3, "minor": 22, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "THERMOLOG_WARNINGS_AS_ERRORS": "ON"
+      }
+    },
+    {
+      "name": "debug",
+      "displayName": "Debug",
+      "inherits": "base",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
+    },
+    {
+      "name": "release",
+      "displayName": "Release",
+      "inherits": "base",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "RelWithDebInfo" }
+    },
+    {
+      "name": "asan",
+      "displayName": "Debug + AddressSanitizer + UndefinedBehaviorSanitizer",
+      "inherits": "base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "THERMOLOG_SANITIZERS": "address;undefined"
+      }
+    }
+  ],
+  "buildPresets": [
+    { "name": "debug", "configurePreset": "debug" },
+    { "name": "release", "configurePreset": "release" },
+    { "name": "asan", "configurePreset": "asan" }
+  ],
+  "testPresets": [
+    {
+      "name": "unit",
+      "configurePreset": "debug",
+      "filter": { "exclude": { "label": "integration" } },
+      "output": { "outputOnFailure": true }
+    },
+    {
+      "name": "unit-release",
+      "configurePreset": "release",
+      "filter": { "exclude": { "label": "integration" } },
+      "output": { "outputOnFailure": true }
+    },
+    {
+      "name": "unit-asan",
+      "configurePreset": "asan",
+      "filter": { "exclude": { "label": "integration" } },
+      "output": { "outputOnFailure": true }
+    },
+    {
+      "name": "integration",
+      "configurePreset": "debug",
+      "filter": { "include": { "label": "integration" } },
+      "output": { "outputOnFailure": true },
+      "execution": { "noTestsAction": "error" }
+    }
+  ]
+}
