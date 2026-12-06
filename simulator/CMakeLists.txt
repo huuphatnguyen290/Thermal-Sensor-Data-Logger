@@ -1,6 +1,6 @@
 # Thermal simulator: a deterministic thermal scene, a simulated thermocouple
 # driver implementing ISensorDriver, and a virtual device that runs the same
-# shared acquisition, journal and replay code as the ESP32 firmware.
+# shared device pipeline (thermolog/device) as the ESP32 firmware.
 
 add_library(thermolog_sim STATIC
     src/fault_injection.cpp
