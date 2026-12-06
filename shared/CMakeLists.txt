@@ -18,6 +18,7 @@ add_library(thermolog_shared STATIC
     src/protocol/record_codec.cpp
     src/protocol/topics.cpp
     src/sensor/adc_scaling.cpp
+    src/sensor/ads131m08.cpp
     src/sensor/calibration.cpp
     src/sensor/thermocouple.cpp
     src/sensor/validation.cpp
