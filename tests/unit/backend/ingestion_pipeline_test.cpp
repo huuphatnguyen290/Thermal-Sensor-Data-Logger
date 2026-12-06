@@ -180,5 +180,65 @@ TEST_F(PipelineTest, EvaluatesDriftAfterCommitAndPublishesTransitions) {
     EXPECT_TRUE(after_restart.events.empty());
 }
 
+std::vector<std::uint8_t> bytes(const std::string& text) {
+    return {text.begin(), text.end()};
+}
+
+std::string text_of(const std::string& path, const char* sql) {
+    Database db(path, Database::Mode::ReadOnly);
+    Statement stmt(db, sql);
+    return stmt.step() && !stmt.is_null(0) ? stmt.column_text(0) : std::string("<null>");
+}
+
+TEST_F(PipelineTest, StoresLatestHealthAndStatusWithoutAcknowledging) {
+    const auto cfg = config();
+    IngestionPipeline pipeline(cfg, acks_);
+    pipeline.start();
+    ASSERT_TRUE(pipeline.submit("dev-a", TopicKind::Status, bytes(R"({"state":"online"})")));
+    ASSERT_TRUE(pipeline.submit("dev-a", TopicKind::Health, bytes(R"({"uptime":1})")));
+    ASSERT_TRUE(pipeline.submit("dev-a", TopicKind::Health, bytes(R"({"uptime":2})")));
+    ASSERT_TRUE(pipeline.submit("dev-a", TopicKind::Status,
+                                bytes(R"({"state":"offline","reason":"connection_lost"})")));
+    pipeline.stop();
+    EXPECT_EQ(pipeline.metrics().telemetry_stored.load(), 4U);
+    EXPECT_TRUE(acks_.acks.empty());
+    EXPECT_EQ(text_of(cfg.database_path, "SELECT health_json FROM device_telemetry"),
+              R"({"uptime":2})");
+    EXPECT_EQ(text_of(cfg.database_path, "SELECT connection_state FROM device_telemetry"),
+              "offline");
+    // Health counts as the device being seen; it registers the device.
+    EXPECT_EQ(count(cfg.database_path, "SELECT COUNT(*) FROM devices WHERE last_seen_at_us > 0"),
+              1);
+}
+
+TEST_F(PipelineTest, RejectsMalformedTelemetry) {
+    const auto cfg = config();
+    IngestionPipeline pipeline(cfg, acks_);
+    pipeline.start();
+    ASSERT_TRUE(pipeline.submit("dev-a", TopicKind::Health, bytes("not json")));
+    ASSERT_TRUE(pipeline.submit("dev-a", TopicKind::Health, bytes("[1,2]")));
+    ASSERT_TRUE(pipeline.submit("dev-a", TopicKind::Status, bytes(R"({"state":"sleeping"})")));
+    ASSERT_TRUE(pipeline.submit(
+        "dev-a", TopicKind::Health,
+        bytes("{\"pad\":\"" + std::string(IngestionPipeline::kMaxTelemetryBytes, 'x') + "\"}")));
+    pipeline.stop();
+    EXPECT_EQ(pipeline.metrics().telemetry_rejected.load(), 4U);
+    EXPECT_EQ(pipeline.metrics().telemetry_stored.load(), 0U);
+    EXPECT_EQ(count(cfg.database_path, "SELECT COUNT(*) FROM device_telemetry"), 0);
+}
+
+TEST_F(PipelineTest, TelemetryAndSamplesInOneCycleAreBothStored) {
+    const auto cfg = config();
+    IngestionPipeline pipeline(cfg, acks_);
+    pipeline.start();
+    ASSERT_TRUE(pipeline.submit("dev-a", TopicKind::Health, bytes(R"({"uptime":5})")));
+    ASSERT_TRUE(pipeline.submit("dev-a", encode("dev-a", 0, 10)));
+    pipeline.stop();
+    EXPECT_EQ(count(cfg.database_path, "SELECT COUNT(*) FROM frames"), 10);
+    EXPECT_EQ(count(cfg.database_path, "SELECT COUNT(*) FROM device_telemetry"), 1);
+    ASSERT_FALSE(acks_.acks.empty());
+    EXPECT_EQ(acks_.acks.back().second.next_expected_sequence, 10U);
+}
+
 }  // namespace
 }  // namespace thermolog::backend

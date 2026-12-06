@@ -160,14 +160,26 @@ int main(int argc, char** argv) {
         [&](const std::string& topic, const std::uint8_t* data, std::size_t length) {
             std::string device_id;
             TopicKind kind = TopicKind::Samples;
-            if (!parse_topic(topic, device_id, kind) || kind != TopicKind::Samples) {
+            if (!parse_topic(topic, device_id, kind)) {
                 return true;  // Not ours to persist; drop.
             }
-            // Returning false asks Paho to redeliver when the queue is full.
-            return pipeline.submit(std::move(device_id),
-                                   std::vector<std::uint8_t>(data, data + length));
+            std::vector<std::uint8_t> payload(data, data + length);
+            switch (kind) {
+                case TopicKind::Samples:
+                case TopicKind::Status:
+                    // Returning false asks Paho to redeliver when the queue is full.
+                    return pipeline.submit(std::move(device_id), kind, std::move(payload));
+                case TopicKind::Health:
+                    // QoS 0 snapshot: when the queue is full, the next one will do.
+                    pipeline.submit(std::move(device_id), kind, std::move(payload));
+                    return true;
+                default:
+                    return true;
+            }
         });
     client.add_subscription(wildcard_topic(TopicKind::Samples), 1);
+    client.add_subscription(wildcard_topic(TopicKind::Status), 1);
+    client.add_subscription(wildcard_topic(TopicKind::Health), 0);
     client.start();
     log_info("ingest_started", {{"db", config.database_path}, {"broker", mqtt.server_uri}});
 
@@ -196,6 +208,8 @@ int main(int argc, char** argv) {
                       {"faults_detected", m.faults_detected.load()},
                       {"faults_resolved", m.faults_resolved.load()},
                       {"fault_eval_failures", m.fault_evaluation_failures.load()},
+                      {"telemetry_stored", m.telemetry_stored.load()},
+                      {"telemetry_rejected", m.telemetry_rejected.load()},
                       {"mqtt_connected", client.connected()}});
         }
     }
