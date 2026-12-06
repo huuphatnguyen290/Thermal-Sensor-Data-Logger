@@ -23,6 +23,7 @@ target_link_libraries(thermolog_backend_core
 add_library(thermolog_api STATIC
     src/api/http.cpp
     src/api/http_server.cpp
+    src/api/monitoring_api.cpp
     src/api/params.cpp
 )
 add_library(thermolog::api ALIAS thermolog_api)
