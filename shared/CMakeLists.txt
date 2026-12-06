@@ -11,6 +11,7 @@ add_library(thermolog_shared STATIC
     src/protocol/identity.cpp
     src/protocol/record_codec.cpp
     src/protocol/topics.cpp
+    src/sensor/thermocouple.cpp
 )
 add_library(thermolog::shared ALIAS thermolog_shared)
 

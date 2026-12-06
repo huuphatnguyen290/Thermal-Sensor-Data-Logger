@@ -22,3 +22,8 @@ thermolog_add_test(protocol_tests
         unit/protocol/frame_json_test.cpp
         unit/protocol/record_codec_test.cpp
     LIBS thermolog::shared)
+
+thermolog_add_test(sensor_tests
+    SOURCES
+        unit/sensor/thermocouple_test.cpp
+    LIBS thermolog::shared)
