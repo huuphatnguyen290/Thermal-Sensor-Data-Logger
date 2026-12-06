@@ -73,6 +73,14 @@ if(THERMOLOG_BUILD_BACKEND)
             unit/backend/ingestion_pipeline_test.cpp
             unit/backend/sqlite_repository_test.cpp
         LIBS thermolog::backend_core)
+
+    thermolog_add_test(api_tests
+        SOURCES
+            unit/api/http_server_test.cpp
+            unit/api/http_test.cpp
+            unit/api/monitoring_api_test.cpp
+            unit/api/params_test.cpp
+        LIBS thermolog::api)
 endif()
 
 thermolog_add_test(sim_tests
@@ -105,6 +113,7 @@ if(THERMOLOG_BUILD_BACKEND)
     target_compile_definitions(integration_tests PRIVATE
         MOSQUITTO_BIN="${MOSQUITTO_EXECUTABLE}"
         THERMOLOG_INGEST_BIN="$<TARGET_FILE:thermolog-ingest>"
-        THERMOLOG_DEVICE_BIN="$<TARGET_FILE:thermolog-virtual-device>")
-    add_dependencies(integration_tests thermolog-ingest thermolog-virtual-device)
+        THERMOLOG_DEVICE_BIN="$<TARGET_FILE:thermolog-virtual-device>"
+        THERMOLOG_API_BIN="$<TARGET_FILE:thermolog-api>")
+    add_dependencies(integration_tests thermolog-ingest thermolog-virtual-device thermolog-api)
 endif()
