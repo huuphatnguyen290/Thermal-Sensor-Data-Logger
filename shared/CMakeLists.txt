@@ -3,9 +3,13 @@
 # so the same sources compile under ESP-IDF (see firmware/components/thermolog_shared).
 
 add_library(thermolog_shared STATIC
+    src/protocol/ack.cpp
+    src/protocol/batch_codec.cpp
     src/protocol/crc32c.cpp
     src/protocol/enum_names.cpp
+    src/protocol/identity.cpp
     src/protocol/record_codec.cpp
+    src/protocol/topics.cpp
 )
 add_library(thermolog::shared ALIAS thermolog_shared)
 
