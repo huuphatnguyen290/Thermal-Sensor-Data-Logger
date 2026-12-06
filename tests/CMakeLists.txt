@@ -54,3 +54,8 @@ thermolog_add_test(storage_tests
         unit/storage/journal_format_test.cpp
         unit/storage/persistent_journal_test.cpp
     LIBS thermolog::shared)
+
+thermolog_add_test(uplink_tests
+    SOURCES
+        unit/uplink/replay_manager_test.cpp
+    LIBS thermolog::shared)
