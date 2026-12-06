@@ -30,6 +30,7 @@ thermolog_add_test(sensor_tests
         unit/sensor/adc_scaling_test.cpp
         unit/sensor/ads131m08_test.cpp
         unit/sensor/calibration_test.cpp
+        unit/sensor/conversion_window_test.cpp
         unit/sensor/thermocouple_test.cpp
         unit/sensor/validation_test.cpp
     LIBS thermolog::shared)
