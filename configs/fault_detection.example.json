@@ -1,0 +1,14 @@
+{
+  "description": "Neighbour drift detection for the default 4x4 layout. Channel ids are 0-based (channel 0 = S01). Adjacency defaults to the 4-connected grid; list neighbours explicitly when the physical placement differs.",
+  "defaults": {
+    "driftThresholdCelsius": 2.0,
+    "recoveryThresholdCelsius": 1.5,
+    "detectionPersistenceFrames": 10,
+    "recoveryPersistenceFrames": 20,
+    "minimumValidNeighbors": 3
+  },
+  "channels": [
+    { "channelId": 4, "neighbors": [0, 5, 8] },
+    { "channelId": 5, "neighbors": [1, 4, 6, 9] }
+  ]
+}
