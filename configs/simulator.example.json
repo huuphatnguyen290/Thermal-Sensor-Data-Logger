@@ -13,8 +13,8 @@
     {
       "x": 1.5,
       "y": 1.5,
-      "radius": 1.2,
-      "peakCelsius": 6.0,
+      "radius": 1.6,
+      "peakCelsius": 3.0,
       "startSeconds": 120,
       "durationSeconds": 600,
       "timeConstantSeconds": 45

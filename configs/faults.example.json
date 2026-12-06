@@ -1,0 +1,11 @@
+{
+  "description": "Example fault schedule for thermolog-virtual-device --faults. Times are device seconds since start; channel ids are 0-based (channel 6 = S07).",
+  "sensorFaults": [
+    { "type": "offset", "channel": 6, "startSeconds": 120, "durationSeconds": 60, "magnitudeCelsius": 3.0 },
+    { "type": "drift", "channel": 10, "startSeconds": 200, "rampSeconds": 120, "magnitudeCelsius": 5.0 },
+    { "type": "spike", "channel": 3, "startSeconds": 90, "durationSeconds": 0.3, "magnitudeCelsius": 8.0 }
+  ],
+  "networkOutages": [
+    { "startSeconds": 150, "durationSeconds": 60 }
+  ]
+}

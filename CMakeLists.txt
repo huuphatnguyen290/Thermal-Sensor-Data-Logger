@@ -15,6 +15,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 option(THERMOLOG_BUILD_TESTS "Build unit and integration tests" ON)
 option(THERMOLOG_BUILD_BACKEND "Build the MQTT/SQLite ingestion backend" ON)
+option(THERMOLOG_BUILD_BENCHMARKS "Build benchmark executables" ON)
 option(THERMOLOG_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" OFF)
 set(THERMOLOG_SANITIZERS "" CACHE STRING
     "Semicolon-separated sanitizers to enable (e.g. address;undefined)")
@@ -31,6 +32,10 @@ add_subdirectory(simulator)
 
 if(THERMOLOG_BUILD_BACKEND)
     add_subdirectory(backend)
+endif()
+
+if(THERMOLOG_BUILD_BENCHMARKS)
+    add_subdirectory(benchmarks)
 endif()
 
 if(THERMOLOG_BUILD_TESTS)
