@@ -73,6 +73,11 @@ if(THERMOLOG_BUILD_BACKEND)
             unit/backend/ingestion_pipeline_test.cpp
             unit/backend/sqlite_repository_test.cpp
         LIBS thermolog::backend_core)
+
+    thermolog_add_test(api_tests
+        SOURCES
+            unit/api/http_test.cpp
+        LIBS thermolog::api)
 endif()
 
 thermolog_add_test(sim_tests

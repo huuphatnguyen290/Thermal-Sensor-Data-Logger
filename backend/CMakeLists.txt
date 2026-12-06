@@ -19,6 +19,17 @@ target_link_libraries(thermolog_backend_core
     PUBLIC thermolog::shared SQLite::SQLite3 Threads::Threads
     PRIVATE thermolog::compiler_options)
 
+# Read-only monitoring API (HTTP/1.1 over POSIX sockets, no extra dependencies).
+add_library(thermolog_api STATIC
+    src/api/http.cpp
+)
+add_library(thermolog::api ALIAS thermolog_api)
+target_include_directories(thermolog_api PUBLIC
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>)
+target_link_libraries(thermolog_api
+    PUBLIC thermolog::backend_core
+    PRIVATE thermolog::compiler_options)
+
 # MQTT transport (Eclipse Paho C, asynchronous API with TLS support). Also used
 # by the simulator's virtual device.
 find_package(OpenSSL REQUIRED)  # required by the paho-mqtt3as imported target
