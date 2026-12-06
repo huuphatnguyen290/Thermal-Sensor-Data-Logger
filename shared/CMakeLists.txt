@@ -13,6 +13,7 @@ add_library(thermolog_shared STATIC
     src/protocol/topics.cpp
     src/sensor/adc_scaling.cpp
     src/sensor/thermocouple.cpp
+    src/util/json.cpp
 )
 add_library(thermolog::shared ALIAS thermolog_shared)
 
