@@ -3,6 +3,7 @@
 # shared acquisition, journal and replay code as the ESP32 firmware.
 
 add_library(thermolog_sim STATIC
+    src/scene_config.cpp
     src/simulated_driver.cpp
     src/thermal_model.cpp
     src/virtual_device.cpp

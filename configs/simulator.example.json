@@ -1,0 +1,23 @@
+{
+  "description": "Simulated 4x4 thermocouple array on a heated plate. All values are inputs to the thermal simulator, not measurements.",
+  "seed": 20261206,
+  "ambientCelsius": 24.0,
+  "gradientCelsius": { "x": 0.15, "y": 0.10 },
+  "cycle": { "amplitudeCelsius": 0.3, "periodSeconds": 900 },
+  "noise": { "stddevCelsius": 0.05, "correlatedStddevCelsius": 0.02 },
+  "ramps": [
+    { "startSeconds": 60, "endSeconds": 660, "rateCelsiusPerSecond": 0.02 }
+  ],
+  "steps": [],
+  "heatSources": [
+    {
+      "x": 1.5,
+      "y": 1.5,
+      "radius": 1.2,
+      "peakCelsius": 6.0,
+      "startSeconds": 120,
+      "durationSeconds": 600,
+      "timeConstantSeconds": 45
+    }
+  ]
+}
